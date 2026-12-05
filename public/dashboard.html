@@ -372,11 +372,13 @@
   function colorOf(name) { const g = cast.find((c) => c.name === name); return g ? g.color : 'var(--ghost)'; }
 
   // ---------- TTS ----------
-  // Two playback paths: with a chosen output device, audio comes as WAV from
-  // the server (SAPI) and plays through an <audio> element, which supports
-  // setSinkId — the browser's speechSynthesis can't pick a device, so it
-  // remains the default-device path (and the fallback when synth fails).
-  let sinkCache = null; // label -> deviceId, resolved once per session
+  // Each ghost speaks with its own voice: the server synthesizes the line
+  // (ElevenLabs / local Kokoro / Windows) and it plays through an <audio>
+  // element, which — unlike the browser's speechSynthesis — can pick an
+  // output device. speechSynthesis survives only as the legacy "Windows
+  // voices on the default device" path.
+  let sinkCache = null; // label -> deviceId, rebuilt when devices change
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => { sinkCache = null; });
   async function resolveSink(label) {
     if (!label || !navigator.mediaDevices?.enumerateDevices) return null;
     if (!sinkCache) {
@@ -391,25 +393,49 @@
     return sinkCache.get(label) ?? null;
   }
 
+  // Synthesis starts the moment a line arrives (the fetch is the queue item),
+  // so the next ghost's audio is usually ready when the current one finishes.
+  const TTS_MAX_PENDING = 4; // behind by more than this, drop the oldest — stale chat read aloud is worse than skipped
   const ttsQueue = [];
   let ttsBusy = false;
+  function synthLine(text, author) {
+    return fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, author }) })
+      .then((res) => (res.ok ? res.blob() : null))
+      .catch(() => null);
+  }
   async function playNextTts() {
     if (ttsBusy || !ttsQueue.length) return;
     ttsBusy = true;
-    const text = ttsQueue.shift();
+    const item = ttsQueue.shift();
     try {
-      const res = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-      if (!res.ok) throw new Error('synth unavailable');
-      const url = URL.createObjectURL(await res.blob());
+      const blob = await item;
+      if (!blob) throw new Error('synthesis failed');
+      const device = state.tts.outputDevice;
+      let sink = null;
+      if (device) {
+        // A chosen device that can't be reached must not fall back to the
+        // default device — that is usually the stream mix. Skip the line instead.
+        sink = await resolveSink(device);
+        if (!sink || !HTMLMediaElement.prototype.setSinkId) {
+          console.warn('[tts] output device not found, skipping line:', device);
+          return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      const sink = await resolveSink(state.tts.outputDevice);
-      if (sink && audio.setSinkId) await audio.setSinkId(sink).catch(() => {});
+      if (sink) {
+        try { await audio.setSinkId(sink); } catch (err) {
+          URL.revokeObjectURL(url);
+          console.warn('[tts] could not route to output device, skipping line:', err.message);
+          return;
+        }
+      }
       await new Promise((done) => {
         audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); done(); };
         audio.play().catch(() => { URL.revokeObjectURL(url); done(); });
       });
-    } catch {
-      speakBrowser(text); // degrade to the default-device engine
+    } catch (err) {
+      console.warn('[tts] speech failed, skipping line:', err.message);
     } finally {
       ttsBusy = false;
       playNextTts();
@@ -425,14 +451,12 @@
     speechSynthesis.speak(u);
   }
 
-  function speak(text) {
+  function speak(text, author) {
     if (!state.tts || !state.tts.enabled) return;
-    if (state.tts.engine === 'sapi' && state.tts.outputDevice) {
-      ttsQueue.push(text);
-      playNextTts();
-    } else {
-      speakBrowser(text);
-    }
+    if (state.tts.engine === 'windows' && (!state.tts.outputDevice || !state.tts.sapi)) return speakBrowser(text);
+    if (ttsQueue.length >= TTS_MAX_PENDING) ttsQueue.shift();
+    ttsQueue.push(synthLine(text, author));
+    playNextTts();
   }
 
   function clearEmpty() { const e = $('empty'); if (e) e.remove(); }
@@ -473,7 +497,7 @@
     feed.scrollTop = feed.scrollHeight;
     // Only a live message lights a tile: replaying history on reconnect used to
     // mark the whole cast as having "just spoken".
-    if (live && m.role === 'bot') { pulseGhost(m.author); speak(m.text); }
+    if (live && m.role === 'bot') { pulseGhost(m.author); speak(m.text, m.author); }
   }
 
   function addMoment(mo, live) {

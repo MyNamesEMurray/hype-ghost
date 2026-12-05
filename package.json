@@ -18,8 +18,10 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.110.0",
+    "@huggingface/transformers": "^3.8.1",
     "electron-updater": "^6.3.9",
     "express": "^4.21.0",
+    "kokoro-js": "^1.2.1",
     "obs-websocket-js": "^5.0.6",
     "ws": "^8.18.0"
   },
@@ -43,7 +45,10 @@
       "src/**",
       "public/**",
       "assets/**",
-      "config.example.json"
+      "config.example.json",
+      "!node_modules/onnxruntime-node/bin/napi-v3/{darwin,linux}/**",
+      "!node_modules/onnxruntime-node/bin/napi-v3/win32/arm64/**",
+      "!node_modules/onnxruntime-web/**"
     ],
     "win": {
       "target": "nsis",

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadConfig, isPlainObject } from './config.js';
 import { MODELS, messageCost } from './models.js';
-import { resolveCast, GHOST_COLORS, ARCHETYPES, ACCENT_COLORS } from './cast.js';
+import { resolveCast, GHOST_COLORS, ARCHETYPES, ACCENT_COLORS, GHOST_NAMES } from './cast.js';
 import { ObsCapture } from './obs.js';
 import { Brain } from './brain.js';
 import { TwitchViewers, DecApi, isGameCategory } from './twitch.js';
@@ -17,6 +17,7 @@ import { TranscriptFeed } from './transcript.js';
 import { collectTerms, buildMicCheckScript, deriveCorrections, wordErrorRate, compileCorrections, applyCorrections, buildInitialPrompt } from './speech.js';
 import { LOCALVOCAL_PRESET } from './localvocal.js';
 import { SapiTts } from './tts.js';
+import { Voices, modelDirFor, KOKORO_VOICES, DEFAULT_KOKORO, ELEVEN_MODELS } from './voices.js';
 import { GhostLoop } from './loop.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -72,15 +73,18 @@ export function startServer(opts = {}) {
   const decapi = new DecApi({ channel: config.twitch.channel, enabled: config.twitch.decapi !== false });
   // Helix wins when credentials are set; DecAPI otherwise; null = manual mode.
   const viewerSource = twitch.configured() ? twitch : decapi.configured() ? decapi : null;
-  // Server-side SAPI synth: only needed when TTS is routed to a specific
-  // output device (the browser's speechSynthesis can't pick a device).
+  // Spoken cast messages: ElevenLabs / local Kokoro / Windows SAPI, all
+  // synthesized here and played by the deck through an <audio> element (which,
+  // unlike the browser's speechSynthesis, can pick an output device).
   const sapiTts = new SapiTts();
+  const voices = new Voices(config, { modelDir: modelDirFor(configPath), sapi: sapiTts });
   const ttsState = () => ({
     enabled: config.app.tts === true,
+    engine: voices.engine(), // resolved: elevenlabs | kokoro | windows
+    sapi: sapiTts.available(),
     voice: config.app.ttsVoice,
     rate: config.app.ttsRate,
     outputDevice: config.app.ttsOutputDevice || '',
-    engine: sapiTts.available() ? 'sapi' : 'browser',
   });
   // UI font scale (Settings → App). Never below 1: text can grow, not shrink —
   // and the 🤖 AI badge inherits the same guarantee.
@@ -283,6 +287,7 @@ export function startServer(opts = {}) {
       anthropic: { ...config.anthropic, apiKey: '' },
       brain: { ...config.brain, openaiApiKey: '' },
       twitch: { ...config.twitch, clientSecret: '' },
+      elevenlabs: { ...config.elevenlabs, apiKey: '' },
     };
     res.json({
       config: redacted,
@@ -292,10 +297,15 @@ export function startServer(opts = {}) {
       apiKeySaved: Boolean(config.anthropic.apiKey),
       openaiKeySaved: Boolean(config.brain.openaiApiKey),
       twitchSecretSaved: Boolean(config.twitch.clientSecret),
+      elevenlabsKeySaved: Boolean(config.elevenlabs?.apiKey),
+      kokoroVoices: KOKORO_VOICES,
+      kokoroDefaults: DEFAULT_KOKORO,
+      ghostNames: GHOST_NAMES,
+      elevenModels: ELEVEN_MODELS,
       models: MODELS,
       // The cast editor builds itself from these: the resolved roster (so 2.x
       // configs show their migrated ghosts), the color palette, and archetypes.
-      cast: cast.map((c) => ({ name: c.name, personality: c.personality, color: c.colorKey, archetype: c.archetype })),
+      cast: cast.map((c) => ({ name: c.name, personality: c.personality, color: c.colorKey, archetype: c.archetype, voice: c.voice })),
       palette: GHOST_COLORS,
       archetypes: ARCHETYPES,
       accents: ACCENT_COLORS,
@@ -312,7 +322,7 @@ export function startServer(opts = {}) {
   const HOT_PATHS = [
     'energy', 'talkingPoints', 'theme.', 'overlay.', 'moments.', 'memory.', 'stream.',
     'app.costMeter', 'app.uiLanguage', 'app.fontScale', 'app.autoPause', 'app.autoPauseMinutes', 'app.autoUpdate',
-    'app.ttsVoice', 'app.ttsRate', 'app.ttsOutputDevice', 'transcript.showInFeed',
+    'app.ttsVoice', 'app.ttsRate', 'app.ttsOutputDevice', 'app.ttsEngine', 'elevenlabs.', 'transcript.showInFeed',
     // The feeds read config.speech live, so accepting mic-check corrections
     // mid-stream applies to the very next line. (speech.vocabulary is not hot:
     // it is baked into the brain's cached system prompt at startup.)
@@ -361,7 +371,8 @@ export function startServer(opts = {}) {
     state.costMeter = config.app.costMeter !== false;
     state.uiLanguage = config.app.uiLanguage || 'en';
     state.fontScale = fontScale();
-    state.tts = ttsState(); // voice/rate/output device are hot; the on/off toggle is not
+    state.tts = ttsState(); // engine/voice/rate/output device are hot; the on/off toggle is not
+    voices.preload(); // switching to Kokoro live warms the model now, not on the next line
     broadcast({ type: 'config' }); // overlay clients re-fetch /api/overlay-config
     broadcastState();
     console.log('[config] saved — applied live, no restart needed.');
@@ -382,6 +393,9 @@ export function startServer(opts = {}) {
       }
       if (next.twitch && !next.twitch.clientSecret && config.twitch.clientSecret) {
         next.twitch.clientSecret = config.twitch.clientSecret;
+      }
+      if (next.elevenlabs && !next.elevenlabs.apiKey && config.elevenlabs?.apiKey) {
+        next.elevenlabs.apiKey = config.elevenlabs.apiKey;
       }
       writeConfigAtomic(JSON.stringify(next, null, 2) + '\n');
       if (changedPaths(config, next).every(isHotPath)) {
@@ -526,24 +540,38 @@ export function startServer(opts = {}) {
     res.send(lines.join('\n'));
   });
 
-  // ---------- TTS (server-side SAPI synth, for output-device routing) ----------
-  app.get('/api/tts/voices', async (_req, res) => {
-    res.json({ engine: sapiTts.available() ? 'sapi' : 'browser', voices: await sapiTts.listVoices() });
+  // ---------- TTS (spoken cast messages) ----------
+  // Voice catalog for one engine. POST so an unsaved ElevenLabs key typed in
+  // Settings never travels in a URL (blank = use the saved one).
+  app.post('/api/tts/voices', async (req, res) => {
+    try {
+      const engine = String(req.body?.engine || voices.engine());
+      res.json({ ok: true, engine, voices: await voices.listVoices(engine, { apiKey: String(req.body?.apiKey || '') }) });
+    } catch (err) {
+      res.json({ ok: false, error: err.message, voices: [] });
+    }
   });
 
-  // Returns WAV audio for the deck to play through its chosen output device.
-  // voice/rate overrides let the settings page test unsaved selections.
+  // Kokoro's first use downloads its model; Settings polls this for progress.
+  app.get('/api/tts/status', (_req, res) => res.json({ engine: voices.engine(), kokoro: voices.kokoroStatus }));
+
+  // Audio for one line. `author` picks that ghost's voice; engine/voice/rate/
+  // apiKey overrides let Settings preview unsaved picks.
   app.post('/api/tts/speak', async (req, res) => {
-    if (!sapiTts.available()) {
-      return res.status(501).json({ ok: false, error: 'Server-side speech is only available on Windows.' });
-    }
-    const wav = await sapiTts.synthesize(String(req.body?.text || ''), {
-      voice: req.body?.voice ?? config.app.ttsVoice,
-      rate: req.body?.rate ?? config.app.ttsRate,
+    const b = req.body || {};
+    const index = cast.findIndex((c) => c.name === b.author);
+    const out = await voices.synthesize(String(b.text || ''), {
+      ghost: index >= 0 ? cast[index] : undefined,
+      index: index >= 0 ? index : Math.max(0, Math.floor(Number(b.index)) || 0), // unsaved ghosts: their slot
+      engine: b.engine ? String(b.engine) : undefined,
+      voice: b.voice ? String(b.voice) : undefined,
+      rate: b.rate,
+      apiKey: b.apiKey ? String(b.apiKey) : undefined,
     });
-    if (!wav) return res.status(500).json({ ok: false, error: 'Speech synthesis failed.' });
-    res.setHeader('Content-Type', 'audio/wav');
-    res.send(wav);
+    if (!out) return res.status(500).json({ ok: false, error: 'Speech synthesis failed.' });
+    res.setHeader('Content-Type', out.type);
+    res.setHeader('X-Voice-Engine', out.engine); // lets Settings say when it fell back
+    res.send(out.audio);
   });
 
   app.post('/api/test-obs', async (req, res) => {
@@ -1146,6 +1174,7 @@ export function startServer(opts = {}) {
     console.log(`  Dashboard (your chat window): http://localhost:${port}/`);
     console.log(`  OBS Browser Source overlay:   http://localhost:${port}/overlay`);
     console.log('');
+    voices.preload(); // a local voice model loads in the background, not on the first line
     if (!state.apiKeySet) {
       console.warn(
         config.app.setupComplete === true

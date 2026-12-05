@@ -47,6 +47,14 @@ export const ARCHETYPES = [
     personality: 'chaotic gremlin energy; memes, emote spam, playful nonsense, but reads the room' },
 ];
 
+// Handle-style names a freshly added ghost draws from (Settings → + Add a ghost),
+// picked to read like real chat usernames rather than "Ghost 3".
+export const GHOST_NAMES = [
+  'Pixel', 'Mochi', 'Static', 'Juniper', 'Rook', 'Biscuit', 'Wren', 'Tofu', 'Sprocket', 'Marlow',
+  'Fizz', 'Clover', 'Dash', 'Ember', 'Quill', 'Pip', 'Sable', 'Kiwi', 'Orbit', 'Moss',
+  'Gizmo', 'Lumen', 'Pickle', 'Nimbus', 'Pepper', 'Comet', 'Waffles', 'Indigo', 'Bramble', 'Zephyr',
+];
+
 function colorFor(key, index) {
   if (GHOST_COLORS[key]) return key;
   return GHOST_COLOR_ORDER[index % GHOST_COLOR_ORDER.length];
@@ -77,6 +85,8 @@ export function resolveCast(config) {
       name: (c.name || `Ghost ${i + 1}`).slice(0, 24),
       personality: c.personality || 'friendly and curious',
       archetype: c.archetype,
+      // Per-engine voice picks ({ kokoro, elevenlabs, windows }); blank = a distinct default.
+      voice: c.voice && typeof c.voice === 'object' ? c.voice : undefined,
       colorKey: key,
       hex,
       on,

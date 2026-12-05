@@ -23,7 +23,7 @@ highlight reel — the console you direct your simulated room from.
 
 Carried over from 2.x: **local/free brains** (Ollama, LM Studio, or any OpenAI-compatible
 endpoint — no API key required), cross-stream memory ("did you ever beat that boss from
-Tuesday?"), read-only Twitch chat awareness, spoken messages (local TTS), overlay
+Tuesday?"), read-only Twitch chat awareness, spoken messages (a distinct, realistic voice per ghost — local or ElevenLabs), overlay
 customization, and a Spanish interface. Resource posture: software rendering, below-normal
 process priority, and the UI unloads entirely when closed to tray — OBS and your game come
 first.
@@ -167,7 +167,11 @@ Quit Hype Ghost.
 | `app.setupComplete` | Set by the setup wizard when you finish it (even via the brain step's "skip"). Once true, `/` opens the dashboard — without a brain that's **preview mode**: everything explorable, cast quiet, $0. |
 | `app.costMeter` | Show the live session cost readout in the deck's top bar (default true). |
 | `app.fontScale` | UI text size for the deck/settings/wizard: `1` default, `1.1` large, `1.25` extra large (Settings → App, applies live). Never shrinks below default, and the on-stream overlay is unaffected. |
-| `app.ttsOutputDevice` | Which speaker/headphone spoken cast messages play on (Settings → App → 🔊, with a test button). Picking a specific device keeps chat out of your stream mix and off the VOD; that path speaks with Windows (SAPI) voices. Blank = system default device with browser voices. |
+| `app.ttsEngine` | Which voices speak the cast aloud (Settings → App → 🔊): `auto` (default — ElevenLabs when `elevenlabs.apiKey` is set, otherwise local), `elevenlabs` (cloud, the most human-sounding, billed per character by ElevenLabs), `kokoro` (Kokoro-82M neural voices on your own CPU — free and offline after a one-time ~90 MB model download into the data folder's `models/`), or `windows` (the legacy SAPI voices). If the chosen engine fails mid-stream, that line falls back to a Windows voice instead of going silent. Applies live. |
+| `cast[].voice` | Per-ghost voice for each engine, e.g. `{ "kokoro": "bf_emma", "elevenlabs": "<voice id>" }` (Settings → Cast → 🔊 Voice, with ▶ Hear). Blank = a distinct default per roster slot, so a fresh cast never shares one voice. |
+| `elevenlabs.apiKey` / `elevenlabs.model` | ElevenLabs key (elevenlabs.io → API keys; stored locally, never sent to the UI) and model: `eleven_flash_v2_5` (default — fastest, half the credits), `eleven_multilingual_v2` (most natural), `eleven_v3` (most expressive, alpha). A chat line costs ~40 credits on Flash. |
+| `app.ttsOutputDevice` | Which speaker/headphone spoken cast messages play on (Settings → App → 🔊, with a test button). Picking a specific device keeps chat out of your stream mix and off the VOD; if that device can't be reached the line is skipped rather than played on the default device. **Voicemeeter users:** a hardware device Voicemeeter holds in KS/ASIO mode can't be opened by other apps, and Windows silently plays on the default device (usually your stream mix) instead — pick a Voicemeeter input such as *Voicemeeter AUX Input* and route that strip to A (speakers) only. Blank = system default device. |
+| `app.ttsVoice` | The Windows voice, used only when `app.ttsEngine` is `windows`. |
 | `bot.language` | Language the whole cast chats in (default English). |
 | `stream.context` | Standing context about your stream (game, format, vibe) the cast always knows. It also sees your current OBS scene name automatically. |
 | `stream.autoInfo` | Pull your **live game/category and stream title from Twitch** and feed them to the cast every message (default true). Needs only your Twitch channel name (`twitch.channel`) — keyless via DecAPI, or your own app credentials if set. Works even while offline, since Twitch keeps your set title/category. |

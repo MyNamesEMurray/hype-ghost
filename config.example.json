@@ -42,6 +42,7 @@
     "ttsVoice": "",
     "ttsRate": 1,
     "ttsOutputDevice": "",
+    "ttsEngine": "auto",
     "uiLanguage": "en",
     "fontScale": 1,
     "setupComplete": false
@@ -61,6 +62,10 @@
     "openaiBaseUrl": "http://localhost:11434/v1",
     "openaiModel": "qwen2.5vl:7b",
     "openaiApiKey": ""
+  },
+  "elevenlabs": {
+    "apiKey": "",
+    "model": "eleven_flash_v2_5"
   },
   "anthropic": {
     "apiKey": "",
