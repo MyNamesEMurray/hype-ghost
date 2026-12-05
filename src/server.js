@@ -127,7 +127,7 @@ export function startServer(opts = {}) {
     twitchConfigured: Boolean(viewerSource), // automatic viewer detection available
     botName: config.bot.name,
     personas: personas.map((p) => p.name),
-    cast: cast.map((c) => ({ name: c.name, color: c.hex, colorKey: c.colorKey })),
+    cast: cast.map((c) => ({ name: c.name, color: c.hex, colorKey: c.colorKey, archetype: c.archetype })),
     energy: Number.isFinite(config.energy) ? config.energy : 55,
     accent: config.theme?.accent || 'violet',
     chatPerMin: null, // real Twitch chat messages/min (null = not listening)
@@ -589,16 +589,21 @@ export function startServer(opts = {}) {
     }
   });
 
-  app.post('/api/install-overlay', async (_req, res) => {
+  // With url/password in the body (the setup wizard, before anything is saved)
+  // a one-off connection does the install, exactly as /api/test-obs probes.
+  app.post('/api/install-overlay', async (req, res) => {
+    const probe = req.body?.url ? new ObsCapture(String(req.body.url), req.body.password || undefined) : null;
     try {
-      const result = await obs.installOverlay(`http://localhost:${port}/overlay`);
-      state.obsConnected = obs.connected;
+      const result = await (probe || obs).installOverlay(`http://localhost:${port}/overlay`);
+      if (!probe) state.obsConnected = obs.connected;
       res.json({ ok: true, ...result });
     } catch (err) {
       res.json({
         ok: false,
         error: 'Could not reach OBS — is it running with the WebSocket server enabled? (' + err.message + ')',
       });
+    } finally {
+      if (probe) probe.obs.disconnect().catch(() => {});
     }
   });
 

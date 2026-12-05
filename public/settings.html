@@ -5,6 +5,7 @@
 <title>Hype Ghost — Settings</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/theme.css">
+<script src="/ghosts.js"></script>
 <style>
   /* layout only — tokens & components come from theme.css */
   body { min-height: 100vh; }
@@ -57,7 +58,9 @@
   #cast { display: flex; flex-direction: column; gap: 14px; }
   .ghost-card { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; background: var(--glass-2); position: relative; }
   .ghost-card .gc-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .ghost-card .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--bg); flex: none; }
+  .ghost-card .ghost-char { width: 44px; }
+  .ghost-card .ghost-char::after { display: none; }
+  .ghost-card .c-name { font: 700 var(--fs-lg) var(--font-display); font-variation-settings: "SOFT" 100; color: var(--gc); }
   .ghost-card .gc-name { flex: 1; }
   .ghost-card .gc-name input { margin: 0; }
   .ghost-card .rm { flex: none; padding: 6px 10px; }
@@ -809,7 +812,7 @@
   // ---- cast editor ----
   function setCardColor(card, color) {
     card.dataset.color = color;
-    card.querySelector('.av').style.background = (palette[color] || {}).hex || '#5ad1ff';
+    card.style.setProperty('--gc', (palette[color] || {}).hex || '#5ad1ff');
     card.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('on', s.dataset.color === color));
   }
   function ghostCard(g, i, total) {
@@ -820,11 +823,12 @@
     const hex = (palette[g.color] || {}).hex || '#5ad1ff';
     const card = document.createElement('div');
     card.className = 'ghost-card';
+    card.style.setProperty('--gc', hex);
     card.dataset.color = g.color;
     if (g.archetype) card.dataset.arche = g.archetype;
     card.innerHTML = `
       <div class="gc-top">
-        <div class="av" style="background:${hex}"></div>
+        <span class="ghost-char">${HG.ghostSvg(g.archetype)}</span>
         <div class="gc-name"><input type="text" class="c-name" maxlength="24" placeholder="Ghost name"></div>
         ${total > 1 ? '<button class="rm ghostbtn">Remove</button>' : ''}
       </div>
@@ -836,11 +840,8 @@
       <div class="voice-row"><select class="c-voice" aria-label="Voice"></select><button class="ghostbtn c-play" type="button">▶ Hear</button><span class="result c-vres"></span></div>`;
     // name/personality set as properties, never parsed as HTML
     const nameInput = card.querySelector('.c-name');
-    const av = card.querySelector('.av');
     nameInput.value = g.name || '';
-    av.textContent = (g.name || '?').charAt(0).toUpperCase();
     card.querySelector('.c-pers').value = g.personality || '';
-    nameInput.addEventListener('input', () => { av.textContent = (nameInput.value || '?').charAt(0).toUpperCase(); });
     // per-engine voice picks; switching engines keeps the others' choices
     card._voice = { ...(g.voice || {}) };
     const vsel = card.querySelector('.c-voice');
@@ -861,6 +862,7 @@
       card.dataset.arche = a.id;
       card.querySelectorAll('[data-arche]').forEach((x) => x.classList.toggle('on', x === ch));
       card.querySelector('.c-pers').value = a.personality;
+      card.querySelector('.ghost-char').innerHTML = HG.ghostSvg(a.id);
       const sw = card.querySelector(`.swatch[data-color="${a.color}"]`);
       if (sw) sw.click();
     });

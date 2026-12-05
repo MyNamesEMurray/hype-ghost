@@ -1,28 +1,40 @@
 /* ============================================================
-   Hype Ghost 3.0 theme — "The Green Room".
-   A broadcast studio at night: deep base, glass panels, a
-   signature aurora for ghost energy, and purposeful motion.
+   Hype Ghost theme — "Séance".
+   A dim parlour at night: plum-ink dark, one soft stage light
+   from below, and the cast as little sheet ghosts in the room.
    Every page links this; page <style> blocks contain layout only.
    Principles and token meanings: see DESIGN.md in the repo root.
    ============================================================ */
 
+/* Bundled, never fetched: the app must look right offline. OFL — fonts/OFL.txt */
+@font-face {
+  font-family: "Fraunces"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url(/fonts/fraunces.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Nunito"; font-style: normal; font-weight: 200 1000; font-display: swap;
+  src: url(/fonts/nunito.woff2) format("woff2-variations");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
 :root {
   color-scheme: dark;
 
-  /* --- surfaces --- */
-  --bg: #08080d;             /* deepest base (a gradient sits over it) */
-  --bg-2: #0e0e16;           /* gradient companion */
-  --panel: #14141d;          /* solid card fallback */
-  --glass: rgba(28, 28, 40, 0.62);   /* translucent card fill */
-  --glass-2: rgba(20, 20, 30, 0.5);  /* recessed wells */
-  --glass-card: rgba(26, 26, 37, 0.88); /* card fill: opaque enough to read as a panel with no blur behind it */
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
+  /* --- surfaces: plum ink, never a neutral grey --- */
+  --bg: #120a1c;             /* deepest base (the stage light sits over it) */
+  --bg-2: #1b1028;           /* gradient companion */
+  --panel: #21152f;          /* solid card fallback, menus */
+  --glass: rgba(43, 27, 62, 0.72);   /* raised fill: bubbles, buttons */
+  --glass-2: rgba(30, 18, 44, 0.78); /* recessed wells, inputs */
+  --glass-card: rgba(34, 21, 49, 0.94); /* card fill — opaque, since nothing blurs behind it */
+  --border: rgba(232, 214, 255, 0.09);
+  --border-strong: rgba(232, 214, 255, 0.18);
 
   /* --- text --- */
-  --text: #edecf6;
-  --dim: #9a9ab4;            /* labels, secondary */
-  --faint: #64647c;          /* hints, watermarks, meta */
+  --text: #f3eaf8;
+  --dim: #b3a2c6;            /* labels, secondary */
+  --faint: #7f6f94;          /* hints, watermarks, meta */
 
   /* --- accent (the human / streamer; themeable, violet by default) --- */
   --accent: #a78bfa;
@@ -34,6 +46,7 @@
   /* --- ghost brand + status --- */
   --ghost: #5ad1ff;          /* default ghost hue / AI labeling */
   --on-ghost: #04121b;
+  --ink: #170d22;            /* the cast's faces: eyes and mouths on any ghost hue */
   --good: #6ee7a8;
   --bad: #ff8f8f;
   --warn: #ffc76b;
@@ -41,11 +54,15 @@
   /* signature aurora: ghost energy made visible */
   --aurora: linear-gradient(100deg, #5ad1ff 0%, #a78bfa 48%, #ff9ecb 100%);
 
-  /* --- radii --- */
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
+  /* --- type: a soft serif for voice, a round sans for work --- */
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-ui: "Nunito", "Segoe UI", system-ui, sans-serif;
+
+  /* --- radii: soft, like the cast --- */
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 26px;
   --r-full: 999px;
 
   /* --- type scale --- */
@@ -57,12 +74,12 @@
   --fs-sm: calc(14px * var(--font-scale));
   --fs-base: calc(15px * var(--font-scale));
   --fs-lg: calc(18px * var(--font-scale));
-  --fs-xl: calc(22px * var(--font-scale));
-  --fs-2xl: calc(30px * var(--font-scale));
+  --fs-xl: calc(23px * var(--font-scale));
+  --fs-2xl: calc(32px * var(--font-scale));
 
   /* --- depth --- */
-  --shadow: 0 18px 44px -20px rgba(0, 0, 0, 0.75);
-  --shadow-sm: 0 6px 18px -10px rgba(0, 0, 0, 0.7);
+  --shadow: 0 22px 48px -24px rgba(5, 0, 12, 0.85);
+  --shadow-sm: 0 8px 20px -12px rgba(5, 0, 12, 0.8);
 }
 
 * { box-sizing: border-box; }
@@ -70,7 +87,7 @@
 body {
   margin: 0;
   color: var(--text);
-  font: var(--fs-base)/1.55 "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font: 500 var(--fs-base)/1.55 var(--font-ui);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -95,20 +112,24 @@ body {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(1100px 620px at 82% -8%, rgba(167, 139, 250, 0.12), transparent 60%),
-    radial-gradient(900px 560px at 6% 108%, rgba(90, 209, 255, 0.09), transparent 55%),
-    linear-gradient(180deg, var(--bg-2), var(--bg));
+    /* the stage light: one soft glow rising from the floor where the cast sits */
+    radial-gradient(1000px 520px at 50% 112%, rgba(132, 74, 170, 0.32), transparent 62%),
+    radial-gradient(700px 420px at 100% -10%, rgba(255, 199, 107, 0.05), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
 }
 
 /* ---------- typography ---------- */
-.page-title {
-  font-size: var(--fs-2xl); font-weight: 700; margin: 0; letter-spacing: -0.02em;
+/* Fraunces at full softness: titles read like a hand-lettered sign, not a dashboard. */
+.page-title, .app-title, .display, h2 {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 100, "WONK" 0;
 }
-.app-title  { font-size: var(--fs-lg); font-weight: 700; margin: 0; letter-spacing: -0.01em; }
-h2 { font-size: var(--fs-base); font-weight: 650; margin: 0 0 4px; letter-spacing: -0.01em; }
+.page-title { font-size: var(--fs-2xl); font-weight: 700; margin: 0; letter-spacing: -0.015em; line-height: 1.15; }
+.app-title  { font-size: var(--fs-xl); font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: var(--fs-lg); font-weight: 650; margin: 0 0 4px; letter-spacing: -0.005em; }
 a { color: var(--accent-2); text-decoration: none; }
 a:hover { text-decoration: underline; }
-label { display: block; font-size: var(--fs-sm); color: var(--dim); margin: 14px 0 5px; font-weight: 550; }
+label { display: block; font-size: var(--fs-sm); color: var(--dim); margin: 14px 0 5px; font-weight: 650; }
 .hint { font-size: var(--fs-xs); color: var(--faint); margin-top: 5px; line-height: 1.5; }
 
 .brandmark {
@@ -140,7 +161,7 @@ button {
   padding: 9px 15px;
   font: inherit;
   font-size: var(--fs-sm);
-  font-weight: 550;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;          /* a wrapped button label reads as a bug, not a line break */
   transition: border-color .15s, background .15s, transform .06s;
@@ -152,7 +173,8 @@ button.primary {
   background: var(--accent);
   border-color: transparent;
   color: var(--on-accent);
-  font-weight: 700;
+  font-weight: 800;
+  border-radius: var(--r-full);
   box-shadow: 0 8px 24px -12px var(--accent);
 }
 button.primary:hover { background: var(--accent-2); border-color: transparent; }
@@ -365,3 +387,30 @@ input:focus:not(:focus-visible), textarea:focus:not(:focus-visible), select:focu
   padding: 3px 5px; border-radius: var(--r-sm);
   border: 1px solid var(--border-strong); color: var(--dim); background: var(--glass-2);
 }
+
+/* ---------- the cast as characters (public/ghosts.js draws the SVG) ----------
+   A ghost floats up while it talks and its mouth moves while its voice plays.
+   Transform-only motion on a small element: cheap on the CPU rasteriser, and
+   the shadow is a plain ellipse rather than a filter. */
+.ghost-char { --lift: 0px; position: relative; display: inline-block; width: 56px; flex: none; }
+.ghost-char .ghost-svg {
+  display: block; width: 100%; height: auto; overflow: visible;
+  transform: translateY(var(--lift)); transition: transform .45s cubic-bezier(.3, 1.45, .5, 1);
+}
+.ghost-char::after {                 /* the floor shadow, which shrinks as it rises */
+  content: ""; display: block; height: 7px; margin: 3px auto 0; width: 70%;
+  border-radius: 50%; background: rgba(5, 0, 12, 0.55);
+  transition: transform .45s cubic-bezier(.3, 1.45, .5, 1), opacity .45s;
+}
+.ghost-char .mouth-talk { display: none; }
+.talking .ghost-char, .ghost-char.talking { --lift: -14%; }
+.talking .ghost-char .ghost-svg, .ghost-char.talking .ghost-svg { transform: translateY(var(--lift)) rotate(-4deg); }
+.talking .ghost-char::after, .ghost-char.talking::after { transform: scaleX(.7); opacity: .6; }
+.voicing .ghost-char .mouth-idle, .ghost-char.voicing .mouth-idle { display: none; }
+.voicing .ghost-char .mouth-talk, .ghost-char.voicing .mouth-talk {
+  display: inline; transform-box: fill-box; transform-origin: center;
+  animation: yap .16s ease-in-out infinite alternate;
+}
+@keyframes yap { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
+.asleep .ghost-char { opacity: .55; }
+

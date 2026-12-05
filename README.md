@@ -5,9 +5,15 @@ like real viewers — screenshots of your live scene, plus a local transcription
 and chat with you through a desktop app + an on-stream overlay, so you practice talking to
 chat even when nobody is watching.
 
-**3.0 — "The Green Room"** is a ground-up reimagining of the interface. The old chat window
-becomes a **Command Deck**: a stage of your cast, a live feed, an **energy dial**, and a
-highlight reel — the console you direct your simulated room from.
+**4.0 — "Séance"** gives the room faces and voices. Your cast are little sheet ghosts sitting
+in a row under the chat; whoever is talking floats up, and their mouth moves while they speak
+in their own voice — realistic neural voices run locally for free, or ElevenLabs if you have a
+key. Setup starts by building your cast (random names, vibes and voices, all editable) and
+can drop the chat overlay into OBS for you.
+
+**3.0 — "The Green Room"** turned the old chat window into a **Command Deck**: a stage of your
+cast, a live feed, an **energy dial**, and a highlight reel — the console you direct your
+simulated room from.
 
 3.0 highlights:
 - **The Cast** — up to **four** ghosts (was two), each with its own name, personality
@@ -18,8 +24,7 @@ highlight reel — the console you direct your simulated room from.
 - **Moments** — the cast auto-flags genuinely clip-worthy plays into a highlight reel on the
   deck, a ✨ pop on the overlay, and **VOD chapter markers** in your recap export.
 - **Command palette** — ⌘/Ctrl-K for pause, energy, mode, overlay URL, recap, and more.
-- **A new look** — glass panels, a signature aurora, accent themes, per-ghost colors, and
-  purposeful motion, in a studio-at-night dark theme.
+- **Accent themes and per-ghost colors**, with motion only where it means something.
 
 Carried over from 2.x: **local/free brains** (Ollama, LM Studio, or any OpenAI-compatible
 endpoint — no API key required), cross-stream memory ("did you ever beat that boss from
@@ -44,10 +49,11 @@ shortcuts included, and auto-updates keep working either way. You'll need your o
 [Anthropic API key](https://console.anthropic.com) (~$0.20/hour of streaming) and OBS 28+.
 
 (Building from source instead? Run the installer out of `dist/` after `npm run dist`.) On first launch, a **setup wizard**
-walks you through everything: what you want out of Hype Ghost, the ghost's name and
-personality, your Anthropic API key (with a live "test key" button), the OBS connection
-(with a live connection test), message cadence, and optional extras (voice awareness,
-Twitch viewer detection). Re-run it anytime from the tray → **Run Setup Wizard**.
+walks you through five steps: **meet your cast** (up to four ghosts with random names, vibes
+and voices — rename, re-roll 🎲, or hear each one), **the brain** (with a live "test brain"
+button), **your stream** (OBS connection test, one-click **Add chat overlay to OBS**, optional
+Twitch channel), **voices** (speak aloud, which engine, which output device, optional mic
+transcription), and **the vibe** (how chatty the room is). Re-run it anytime from the tray → **Run Setup Wizard**.
 
 Just want a look around first? The brain step has a **"Skip this step"** link — the app
 then opens in **preview mode**: the full deck, settings, and overlay to explore, zero cost,
