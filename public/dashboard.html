@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hype Ghost — The Green Room</title>
+<title>Hype Ghost</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/theme.css">
+<script src="/ghosts.js"></script>
 <style>
   /* layout only — tokens & components come from theme.css */
   body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
@@ -18,7 +19,7 @@
     padding: 10px 18px; border-bottom: 1px solid var(--border);
     /* No blur: the feed scrolls in its own container below this bar, so there
        is never anything moving behind it to blur — only cost. */
-    background: rgba(10,10,16,.72);
+    background: rgba(18,10,28,.8);
     flex-wrap: wrap; row-gap: 8px;
   }
   header .brand { display: flex; align-items: center; gap: 8px; padding-right: 14px; border-right: 1px solid var(--border); }
@@ -46,59 +47,43 @@
   }
   #previewBar a { color: var(--accent-2); font-weight: 650; }
 
-  /* ---------- body split ---------- */
+  /* ---------- body split: the room on the left, the director's rail on the right ---------- */
   .split { flex: 1; display: flex; min-height: 0; }
-  aside {
-    width: 300px; flex: none; display: flex; flex-direction: column; gap: 14px;
-    padding: 16px; overflow-y: auto; border-right: 1px solid var(--border);
-  }
   main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-
-  /* ---------- the cast (stage) ---------- */
-  .rail-h { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: .14em; color: var(--faint); font-weight: 700; margin: 2px 2px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .rail-h > span:first-child { white-space: nowrap; }
-  /* The room's live status, not a heading: sentence case, tight tracking, and
-     one fixed line — status must never reflow the tiles under it (principle 6). */
-  #upnext {
-    color: var(--dim); text-transform: none; letter-spacing: .01em; font-weight: 600;
-    font-variant-numeric: tabular-nums; text-align: right;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+  aside {
+    width: 290px; flex: none; display: flex; flex-direction: column; gap: 14px;
+    padding: 18px 16px; overflow-y: auto; border-left: 1px solid var(--border);
+    background: rgba(18, 10, 28, .5);
   }
+
+  .rail-h { font-size: var(--fs-sm); color: var(--dim); font-weight: 750; margin: 2px 2px 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .rail-h > span:first-child { white-space: nowrap; }
   .nowplaying { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--glass-2); min-width: 0; }
   .nowplaying .np-icon { color: var(--accent-2); font-size: 11px; flex: none; }
   .nowplaying .np-body { min-width: 0; }
-  .nowplaying .np-game { font-weight: 650; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nowplaying .np-game { font-weight: 750; font-size: var(--fs-sm); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nowplaying .np-title { font-size: var(--fs-xs); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #stage { display: flex; flex-direction: column; gap: 6px; transition: opacity .3s; }
-  #stage.asleep { opacity: .5; }
-  /* The hue is unmistakably theirs (avatar + name + edge bar) without a full
-     ring of colour around every idle tile: the loud state is reserved for a
-     ghost that is actually doing something. */
-  .ghost-tile {
-    display: flex; align-items: center; gap: 11px; padding: 9px 12px 9px 10px;
-    border: 1px solid var(--border); border-left: 3px solid var(--gc);
-    border-radius: var(--r-lg); background: var(--glass-2);
-    position: relative; overflow: hidden; transition: border-color .3s, background .3s;
+
+  /* ---------- the séance row: the cast, in the room, under the chat ----------
+     The ghost who just spoke floats up; while its voice plays its mouth moves.
+     That is the only motion here, and both carry meaning (who is talking). */
+  #seance { flex: none; position: relative; padding: 6px 26px 0; }
+  #stage { display: flex; justify-content: center; align-items: flex-end; gap: clamp(14px, 4vw, 54px); transition: opacity .3s; }
+  .seat { --gc: var(--ghost); display: flex; flex-direction: column; align-items: center; width: 96px; min-width: 0; }
+  .seat .ghost-char { width: 52px; }
+  .seat .who { display: flex; align-items: center; gap: 5px; max-width: 100%; margin-top: 2px; }
+  .seat .nm { font-family: var(--font-display); font-variation-settings: "SOFT" 100; font-weight: 700; font-size: var(--fs-sm); color: var(--gc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat .badge-ai { font-size: calc(9px * var(--font-scale)); padding: 1px 5px; }
+  /* status has a fixed line so a ghost starting to talk never shifts the row */
+  .seat .st { font-size: var(--fs-xs); color: var(--gc); height: 1.5em; white-space: nowrap; }
+  /* The room's live status, not a heading: one fixed line beside the cast. */
+  #upnext {
+    position: absolute; right: 26px; bottom: 26px; max-width: 160px;
+    color: var(--faint); font-size: var(--fs-xs); font-weight: 650;
+    font-variant-numeric: tabular-nums; text-align: right;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .ghost-tile.active { border-color: color-mix(in srgb, var(--gc) 45%, transparent); border-left-color: var(--gc); background: color-mix(in srgb, var(--gc) 9%, var(--glass-2)); }
-  .avatar {
-    width: 38px; height: 38px; border-radius: var(--r-full); flex: none;
-    display: grid; place-items: center; font-weight: 800; font-size: 16px;
-    color: var(--bg); background: var(--gc);
-    box-shadow: 0 0 0 0 var(--gc); transition: box-shadow .5s;
-  }
-  .ghost-tile.active .avatar { animation: breathe 2.4s ease-in-out infinite; }
-  @keyframes breathe {
-    0%,100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gc) 55%, transparent); }
-    50%     { box-shadow: 0 0 0 7px transparent; }
-  }
-  .ghost-tile .who { min-width: 0; flex: 1; }
-  .ghost-tile .nm { font-weight: 650; font-size: var(--fs-sm); color: var(--gc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* Status only renders when a ghost is doing something — four identical
-     "watching" lines were noise, not information. */
-  .ghost-tile .st { font-size: var(--fs-xs); color: var(--faint); }
-  .ghost-tile .st:empty { display: none; }
-  .ghost-tile.active .st { color: var(--gc); }
+  @media (max-width: 900px) { #upnext { position: static; text-align: center; max-width: none; margin-top: 2px; } }
 
   /* ---------- energy dial ---------- */
   .panel { border: 1px solid var(--border); border-radius: var(--r-lg); background: var(--glass-2); padding: 13px 14px; }
@@ -142,27 +127,31 @@
   main { --col: 760px; }
   #feed { flex: 1; overflow-y: auto; padding: 20px 26px 6px; display: flex; flex-direction: column; }
   #feed > * { margin-top: 16px; }
-  #feed > *:first-child { margin-top: 0; }
+  /* auto top margin on the first row: chat settles at the bottom, right above the cast who said it */
+  #feed > *:first-child { margin-top: auto; }
   #feed > #empty { margin: auto; width: 100%; max-width: 440px; background: var(--glass-2); border: 1px solid var(--border); border-radius: var(--r-xl); }
   .msg { display: flex; gap: 11px; width: 100%; max-width: var(--col); margin-left: auto; margin-right: auto; animation: rise .28s ease-out; }
   @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
   .msg .av { width: 32px; height: 32px; border-radius: var(--r-full); flex: none; display: grid; place-items: center; font-weight: 800; font-size: calc(13px * var(--font-scale)); color: var(--bg); background: var(--gc); margin-top: 2px; }
+  .msg.bot .av { background: none; border-radius: 0; }
+  .msg.bot .av .ghost-char { width: 30px; }
+  .msg.bot .av .ghost-char::after { display: none; }
   .msg .body { min-width: 0; flex: 1; }
   .msg .meta { display: flex; align-items: center; gap: 7px; margin-bottom: 3px; }
-  .msg .nm { font-weight: 650; font-size: var(--fs-sm); color: var(--gc); }
+  .msg .nm { font-family: var(--font-display); font-variation-settings: "SOFT" 100; font-weight: 700; font-size: var(--fs-sm); color: var(--gc); }
   .msg .tm { font-size: var(--fs-xs); color: var(--faint); }
   /* The AI badge rides inside every cast bubble, trailing the text on its last
      line, never in the group header — the label is per message and never folds
      away (DESIGN.md principle 4). Same component, same size, same contrast as
      every other surface; only its position in the flow is page layout. */
   .msg .line { display: flex; }
-  .msg .bubble { background: var(--glass); border: 1px solid var(--border); border-radius: var(--r-lg); border-top-left-radius: 4px; padding: 9px 14px; min-width: 0; overflow-wrap: anywhere; }
+  .msg .bubble { background: var(--glass); border: 1px solid color-mix(in srgb, var(--gc) 32%, transparent); border-radius: var(--r-lg); border-top-left-radius: 5px; padding: 9px 15px; min-width: 0; overflow-wrap: anywhere; }
   .msg .bubble .badge-ai { display: inline-block; margin-left: 9px; vertical-align: 1px; }
   .msg.streamer { flex-direction: row-reverse; }
   .msg.streamer .av { background: var(--accent); }
   .msg.streamer .meta, .msg.streamer .line { flex-direction: row-reverse; }
   .msg.streamer .nm { color: var(--accent-2); }
-  .msg.streamer .bubble { background: var(--accent-soft); border-color: var(--accent-line); border-radius: var(--r-lg); border-top-right-radius: 4px; }
+  .msg.streamer .bubble { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 650; border-radius: var(--r-lg); border-top-right-radius: 5px; }
   /* Consecutive messages from one author group under a single header. */
   #feed > .msg.cont { margin-top: 4px; }
   .msg.cont .meta { display: none; }
@@ -198,7 +187,7 @@
   /* The composer belongs to the conversation column, not to the whole window:
      same width, same centre line, one control instead of a field marooned
      beside a button. */
-  footer { flex: none; padding: 12px 26px 16px; border-top: 1px solid var(--border); background: rgba(10,10,16,.4); }
+  footer { flex: none; padding: 8px 26px 16px; }
   .composer {
     display: flex; align-items: center; gap: 8px;
     width: 100%; max-width: var(--col); margin: 0 auto;
@@ -213,7 +202,7 @@
   .composer button { border-radius: var(--r-full); padding: 9px 18px; }
 
   /* ---------- command palette ---------- */
-  #palette { position: fixed; inset: 0; background: rgba(4,4,8,.6); backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center; z-index: 50; }
+  #palette { position: fixed; inset: 0; background: rgba(8,3,14,.62); backdrop-filter: blur(4px); display: none; align-items: flex-start; justify-content: center; z-index: 50; }
   #palette.open { display: flex; }
   #palette .box { width: 540px; max-width: 92vw; margin-top: 12vh; background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; }
   #palette input { border: none; border-bottom: 1px solid var(--border); border-radius: 0; background: transparent; padding: 16px 18px; font-size: var(--fs-lg); }
@@ -252,19 +241,36 @@
   </div>
 
   <div class="split">
+    <main>
+      <div id="feed">
+        <div id="empty" class="empty-state">
+          <div class="icon">👻</div>
+          <div class="title" data-i18n="emptyTitle">The stage is set.</div>
+          <p data-i18n="emptyBody">The first message lands in a moment — or say something to get the room going.</p>
+        </div>
+      </div>
+      <div class="typing" id="typing" style="display:none"><span class="dots"><span></span><span></span><span></span></span><span data-i18n="typing">the cast is typing…</span></div>
+      <div id="seance">
+        <div id="stage" role="list" aria-label="The cast"></div>
+        <div id="upnext"></div>
+      </div>
+      <footer>
+        <div class="composer">
+          <input id="input" autocomplete="off">
+          <button id="send" class="primary" data-i18n="send">Send</button>
+        </div>
+      </footer>
+    </main>
+
     <aside>
       <div id="nowplaying" class="nowplaying" style="display:none">
         <span class="np-icon">▶</span>
         <div class="np-body"><div class="np-game"></div><div class="np-title"></div></div>
       </div>
-      <div>
-        <div class="rail-h"><span data-i18n="cast">The cast</span><span id="upnext"></span></div>
-        <div id="stage"></div>
-      </div>
 
       <div class="panel">
         <div class="energy-top"><span class="rail-h" style="margin:0" data-i18n="energy">Energy</span><span class="val"><b id="energyVal">55</b></span></div>
-        <input type="range" class="dial" id="energy" min="0" max="100" value="55">
+        <input type="range" class="dial" id="energy" min="0" max="100" value="55" aria-label="Room energy">
         <div class="presets">
           <span class="chip" data-energy="20" data-i18n="chill">Chill</span>
           <span class="chip" data-energy="55" data-i18n="balanced">Balanced</span>
@@ -292,23 +298,6 @@
         <button style="width:100%;margin-top:8px" class="ghostbtn" onclick="location.href='/api/recap'" data-i18n="recap">Export recap</button>
       </div>
     </aside>
-
-    <main>
-      <div id="feed">
-        <div id="empty" class="empty-state">
-          <div class="icon">👻</div>
-          <div class="title" data-i18n="emptyTitle">The stage is set.</div>
-          <p data-i18n="emptyBody">The first message lands in a moment — or say something to get the room going.</p>
-        </div>
-      </div>
-      <div class="typing" id="typing" style="display:none"><span class="dots"><span></span><span></span><span></span></span><span data-i18n="typing">the cast is typing…</span></div>
-      <footer>
-        <div class="composer">
-          <input id="input" autocomplete="off">
-          <button id="send" class="primary" data-i18n="send">Send</button>
-        </div>
-      </footer>
-    </main>
   </div>
 
   <div id="palette"><div class="box">
@@ -370,13 +359,17 @@
   // ---------- rendering ----------
   function initial(name) { return (name || '?').trim().charAt(0).toUpperCase(); }
   function colorOf(name) { const g = cast.find((c) => c.name === name); return g ? g.color : 'var(--ghost)'; }
+  function archetypeOf(name) { const g = cast.find((c) => c.name === name); return g ? g.archetype : ''; }
+  const seatOf = (name) => document.querySelector(`.seat[data-name="${(name || '').replace(/"/g, '&quot;')}"]`);
 
   // ---------- TTS ----------
-  // Two playback paths: with a chosen output device, audio comes as WAV from
-  // the server (SAPI) and plays through an <audio> element, which supports
-  // setSinkId — the browser's speechSynthesis can't pick a device, so it
-  // remains the default-device path (and the fallback when synth fails).
-  let sinkCache = null; // label -> deviceId, resolved once per session
+  // Each ghost speaks with its own voice: the server synthesizes the line
+  // (ElevenLabs / local Kokoro / Windows) and it plays through an <audio>
+  // element, which — unlike the browser's speechSynthesis — can pick an
+  // output device. speechSynthesis survives only as the legacy "Windows
+  // voices on the default device" path.
+  let sinkCache = null; // label -> deviceId, rebuilt when devices change
+  navigator.mediaDevices?.addEventListener?.('devicechange', () => { sinkCache = null; });
   async function resolveSink(label) {
     if (!label || !navigator.mediaDevices?.enumerateDevices) return null;
     if (!sinkCache) {
@@ -391,48 +384,75 @@
     return sinkCache.get(label) ?? null;
   }
 
+  // Synthesis starts the moment a line arrives (the fetch is the queue item),
+  // so the next ghost's audio is usually ready when the current one finishes.
+  const TTS_MAX_PENDING = 4; // behind by more than this, drop the oldest — stale chat read aloud is worse than skipped
   const ttsQueue = [];
   let ttsBusy = false;
+  function synthLine(text, author) {
+    const blob = fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, author }) })
+      .then((res) => (res.ok ? res.blob() : null))
+      .catch(() => null);
+    return { blob, author };
+  }
   async function playNextTts() {
     if (ttsBusy || !ttsQueue.length) return;
     ttsBusy = true;
-    const text = ttsQueue.shift();
+    const item = ttsQueue.shift();
     try {
-      const res = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
-      if (!res.ok) throw new Error('synth unavailable');
-      const url = URL.createObjectURL(await res.blob());
+      const blob = await item.blob;
+      if (!blob) throw new Error('synthesis failed');
+      const device = state.tts.outputDevice;
+      let sink = null;
+      if (device) {
+        // A chosen device that can't be reached must not fall back to the
+        // default device — that is usually the stream mix. Skip the line instead.
+        sink = await resolveSink(device);
+        if (!sink || !HTMLMediaElement.prototype.setSinkId) {
+          console.warn('[tts] output device not found, skipping line:', device);
+          return;
+        }
+      }
+      const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
-      const sink = await resolveSink(state.tts.outputDevice);
-      if (sink && audio.setSinkId) await audio.setSinkId(sink).catch(() => {});
+      if (sink) {
+        try { await audio.setSinkId(sink); } catch (err) {
+          URL.revokeObjectURL(url);
+          console.warn('[tts] could not route to output device, skipping line:', err.message);
+          return;
+        }
+      }
+      setVoicing(item.author, true);
       await new Promise((done) => {
         audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); done(); };
         audio.play().catch(() => { URL.revokeObjectURL(url); done(); });
       });
-    } catch {
-      speakBrowser(text); // degrade to the default-device engine
+    } catch (err) {
+      console.warn('[tts] speech failed, skipping line:', err.message);
     } finally {
+      setVoicing(item.author, false);
       ttsBusy = false;
       playNextTts();
     }
   }
 
-  function speakBrowser(text) {
+  function speakBrowser(text, author) {
     if (!('speechSynthesis' in window)) return;
     const u = new SpeechSynthesisUtterance(text);
+    u.onstart = () => setVoicing(author, true);
+    u.onend = u.onerror = () => setVoicing(author, false);
     const v = speechSynthesis.getVoices().find((v) => v.name === state.tts.voice);
     if (v) u.voice = v;
     u.rate = state.tts.rate || 1;
     speechSynthesis.speak(u);
   }
 
-  function speak(text) {
+  function speak(text, author) {
     if (!state.tts || !state.tts.enabled) return;
-    if (state.tts.engine === 'sapi' && state.tts.outputDevice) {
-      ttsQueue.push(text);
-      playNextTts();
-    } else {
-      speakBrowser(text);
-    }
+    if (state.tts.engine === 'windows' && (!state.tts.outputDevice || !state.tts.sapi)) return speakBrowser(text, author);
+    if (ttsQueue.length >= TTS_MAX_PENDING) ttsQueue.shift();
+    ttsQueue.push(synthLine(text, author));
+    playNextTts();
   }
 
   function clearEmpty() { const e = $('empty'); if (e) e.remove(); }
@@ -466,14 +486,15 @@
           <div class="bubble"><span class="txt"></span>${m.role === 'bot' ? '<span class="badge-ai">🤖 AI</span>' : ''}</div>
         </div>
       </div>`;
-    div.querySelector('.av').textContent = m.role === 'streamer' ? initial(T('you')) : initial(m.author);
+    if (m.role === 'bot') div.querySelector('.av').innerHTML = `<span class="ghost-char">${HG.ghostSvg(archetypeOf(m.author))}</span>`;
+    else div.querySelector('.av').textContent = initial(m.role === 'streamer' ? T('you') : m.author);
     div.querySelector('.nm').textContent = m.role === 'streamer' ? T('you') : m.author;
     div.querySelector('.bubble .txt').textContent = m.text;
     feed.appendChild(div);
     feed.scrollTop = feed.scrollHeight;
     // Only a live message lights a tile: replaying history on reconnect used to
     // mark the whole cast as having "just spoken".
-    if (live && m.role === 'bot') { pulseGhost(m.author); speak(m.text); }
+    if (live && m.role === 'bot') { pulseGhost(m.author); speak(m.text, m.author); }
   }
 
   function addMoment(mo, live) {
@@ -583,12 +604,12 @@
   function renderStage() {
     const stage = $('stage');
     stage.innerHTML = cast.map((c) => `
-      <div class="ghost-tile" data-name="${c.name.replace(/"/g,'&quot;')}" style="--gc:${c.color}">
-        <div class="avatar">${initial(c.name)}</div>
-        <div class="who"><div class="nm"></div><div class="st"></div></div>
-        <span class="badge-ai">AI</span>
+      <div class="seat" role="listitem" data-name="${c.name.replace(/"/g,'&quot;')}" style="--gc:${c.color}">
+        <span class="ghost-char">${HG.ghostSvg(c.archetype)}</span>
+        <div class="who"><span class="nm"></span><span class="badge-ai">AI</span></div>
+        <div class="st"></div>
       </div>`).join('');
-    stage.querySelectorAll('.ghost-tile').forEach((el, i) => {
+    stage.querySelectorAll('.seat').forEach((el, i) => {
       el.querySelector('.nm').textContent = cast[i].name;
     });
     renderTileStatus();
@@ -598,22 +619,34 @@
   // spoke, or the whole room being asleep. Four identical "watching" labels
   // told the streamer nothing.
   function renderTileStatus() {
-    document.querySelectorAll('.ghost-tile').forEach((el) => {
+    document.querySelectorAll('.seat').forEach((el) => {
       const st = el.querySelector('.st');
-      st.textContent = el.classList.contains('active') ? (state.busy ? T('typingShort') : T('spoke')) : '';
+      st.textContent = el.classList.contains('talking') ? (state.busy ? T('typingShort') : T('spoke')) : '';
     });
-    // A sleeping room is one fact, said once: the rail header carries the word
-    // "paused", the stage just dims. Four tiles repeating "idle" is not status.
+    // A sleeping room is one fact, said once: the status line carries the word
+    // "paused", the cast just dims.
     $('stage').classList.toggle('asleep', !!state.paused);
   }
 
+  // The ghost who spoke floats up for a few seconds. Its mouth moves while its
+  // voice plays (setVoicing, from the TTS queue) — or, with speech off, for a
+  // beat, so the room still reads as someone talking.
   function pulseGhost(name) {
-    const el = document.querySelector(`.ghost-tile[data-name="${(name||'').replace(/"/g,'&quot;')}"]`);
+    const el = seatOf(name);
     if (!el) return;
-    el.classList.add('active');
+    el.classList.add('talking');
     renderTileStatus();
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.classList.remove('active'); renderTileStatus(); }, 4000);
+    el._t = setTimeout(() => { if (!el.classList.contains('voicing')) { el.classList.remove('talking'); renderTileStatus(); } }, 4000);
+    if (!state.tts || !state.tts.enabled) { el.classList.add('voicing'); clearTimeout(el._v); el._v = setTimeout(() => el.classList.remove('voicing'), 1400); }
+  }
+  function setVoicing(name, on) {
+    const el = seatOf(name);
+    if (!el) return;
+    el.classList.toggle('voicing', on);
+    if (on) { el.classList.add('talking'); clearTimeout(el._t); }
+    else { clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('talking'); renderTileStatus(); }, 1200); }
+    renderTileStatus();
   }
 
   function setOrb(id, cls, text) { const el = $(id); el.className = 'orb ' + cls; el.querySelector('.lbl').textContent = text; }

@@ -1,22 +1,23 @@
-# Hype Ghost design language 👻 — 3.0 "The Green Room"
+# Hype Ghost design language 👻 — 4.0 "Séance"
 
 The written philosophy behind every surface of the app. If a change doesn't fit these
 principles, the change is wrong — or this document needs a deliberate update first.
 
-3.0 reframes the product from *a practice-chat window* into **a director's console for a
-simulated room**. The ghosts are no longer a list beside a chat log; they're a **cast** with
-stage presence, and the streamer is the director. The visuals moved with the metaphor.
+3.0 reframed the product as **a director's console for a simulated room**. 4.0 gives that room
+its people: the cast are **characters** — small sheet ghosts with faces, sitting in a row under
+the chat — and since they now speak aloud in their own voices, the visuals show who is talking.
+The streamer is still the director; the deck is still calm. The room just has someone in it.
 
 ## Principles
 
-1. **A studio at night, not a control panel.** The app lives next to a stream and should feel
-   like a calm, dark broadcast studio: a deep gradient base, translucent glass panels, and a
-   single signature light — the **aurora** (aqua → violet → rose). Depth and atmosphere, never
-   clutter.
-2. **Motion has a job or it doesn't ship.** 2.x said *nothing animates*. 3.0 allows motion
-   that carries meaning — an active ghost's avatar breathes, a new message rises, a flagged
-   moment pops — and nothing else. Everything respects `prefers-reduced-motion`. Decorative
-   animation is still wrong.
+1. **A parlour at night, not a control panel.** The app lives next to a stream and should feel
+   like a dim, warm room after dark: plum-ink surfaces (never neutral grey), opaque panels, and
+   one soft **stage light** glowing up from the floor where the cast sits. The **aurora**
+   (aqua → violet → rose) remains the single signature gradient. Atmosphere, never clutter.
+2. **Motion has a job or it doesn't ship.** Motion that carries meaning is allowed and nothing
+   else: the ghost who is talking floats up, its mouth moves while its voice plays, a new
+   message rises, a flagged moment pops. No idle bobbing, no hover flourishes. Everything
+   respects `prefers-reduced-motion`.
 3. **Violet is the human; the cast own their colors.** `--accent` (violet by default, and
    themeable) is *you* — your messages, your primary actions, your identity. Each ghost carries
    an assignable color from the ghost palette (`aqua rose mint gold coral sky`). A ghost is
@@ -84,20 +85,36 @@ stage presence, and the streamer is the director. The visuals moved with the met
 
 ## Tokens ([public/theme.css](public/theme.css))
 
-- **Surfaces:** `--bg` `--bg-2` (base gradient) · `--panel` (solid) · `--glass` `--glass-2`
-  (translucent fills) · `--glass-card` (card fill; carries the panel on its own, since nothing
-  blurs behind it) · `--border` `--border-strong`.
+- **Surfaces:** `--bg` `--bg-2` (plum-ink base) · `--panel` (solid) · `--glass` `--glass-2`
+  (raised / recessed fills) · `--glass-card` (card fill; opaque, since nothing blurs behind it)
+  · `--border` `--border-strong` (lavender-tinted hairlines).
 - **Text:** `--text` `--dim` `--faint`.
 - **Accent (the human):** `--accent` `--accent-2` `--on-accent` `--accent-soft`
   `--accent-line`. Themeable at runtime (violet/cyan/emerald/amber/magenta) by overriding these
-  five on `:root`.
-- **Cast + status:** `--ghost` (default hue + AI labeling) `--on-ghost` `--good` `--bad`
-  `--warn`. Per-ghost hues are applied inline via a `--gc` custom property, never hardcoded.
+  five on `:root`. The streamer's own chat bubble is a solid accent fill.
+- **Cast + status:** `--ghost` (default hue + AI labeling) `--on-ghost` `--ink` (the cast's
+  faces — eyes and mouths on any ghost hue) `--good` `--bad` `--warn`. Per-ghost hues are
+  applied via a `--gc` custom property, never hardcoded.
 - **Signature:** `--aurora` (the one gradient — energy dial, moment sparks, brand marks).
-- **Radii:** `--r-sm` 8 · `--r-md` 12 · `--r-lg` 16 · `--r-xl` 22 · `--r-full` 999.
-- **Type scale:** 11 · 13 · 15 · 18 · 22 · 30. Display sizes use negative letter-spacing.
+- **Type:** `--font-display` **Fraunces** at full softness (`"SOFT" 100`) for titles, ghost
+  names and the room's big numbers — it reads like a hand-lettered sign, not a dashboard ·
+  `--font-ui` **Nunito** for everything you operate. Both are bundled in `public/fonts/`
+  (OFL) and never fetched: the app must look the same offline.
+- **Radii:** `--r-sm` 9 · `--r-md` 13 · `--r-lg` 18 · `--r-xl` 26 · `--r-full` 999. Primary
+  buttons are pills.
+- **Type scale:** 12 · 14 · 15 · 18 · 23 · 32, all × `--font-scale`.
 - **Depth:** `--shadow` `--shadow-sm`. **Focus:** every interactive element shows a 2px accent
   ring on `:focus-visible`.
+
+## The cast as characters
+
+[public/ghosts.js](public/ghosts.js) draws every ghost: one sheet-ghost body filled with `--gc`,
+and a face per archetype (curious, hype, lurker, deadpan, nerd, chaos goblin), so a ghost
+looks like the same someone on the deck, in setup and in Settings. Wrap `HG.ghostSvg(archetype)`
+in `.ghost-char`. `.talking` on it or an ancestor floats it up; `.voicing` swaps the resting
+mouth for a moving one. The deck sets `.voicing` exactly while that ghost's audio plays (or for
+a beat when speech is off). Faces are drawn in `--ink`; never give a ghost a face in the
+streamer's accent, and never draw the streamer as a ghost — the human gets a plain initial.
 
 ## Structure
 

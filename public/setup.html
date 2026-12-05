@@ -5,122 +5,126 @@
 <title>Hype Ghost — Setup</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/theme.css">
+<script src="/ghosts.js"></script>
 <style>
   /* layout only — tokens & components come from theme.css */
   body { min-height: 100vh; display: flex; align-items: center; justify-content: center; }
-  #card { width: 660px; max-width: 94vw; margin: 24px 0; padding: 30px 34px; }
-  .eyebrow { font-size: var(--fs-xs); letter-spacing: .16em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
-  .topline { display: flex; align-items: baseline; gap: 12px; }
-  .topline .count { margin-left: auto; }
-  .sub { color: var(--dim); margin: 4px 0 0; font-size: var(--fs-sm); }
+  #card { width: 780px; max-width: 94vw; margin: 28px 0; padding: 30px 36px 26px; }
+  .topline { display: flex; align-items: baseline; gap: 12px; color: var(--faint); font-size: var(--fs-xs); font-weight: 700; }
+  .topline .count { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .sub { color: var(--dim); margin: 6px 0 0; max-width: 56ch; }
 
-  /* progress rail — a named map of the wizard, not a row of anonymous dashes */
-  #bar { display: flex; gap: 8px; margin: 22px 0 24px; padding: 0; list-style: none; }
+  /* progress rail — a named map of the wizard (the steps really are a sequence) */
+  #bar { display: flex; gap: 8px; margin: 22px 0 26px; padding: 0; list-style: none; }
   #bar li { flex: 1; min-width: 0; }
   #bar .tick { display: block; height: 5px; border-radius: 3px; background: var(--border); transition: background .3s; }
-  #bar .lbl { display: block; margin-top: 7px; font-size: var(--fs-xs); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #bar .lbl { display: block; margin-top: 7px; font-size: var(--fs-xs); color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; }
   #bar li.done .tick { background: var(--accent-line); }
   #bar li.done .lbl { color: var(--dim); }
   #bar li.done .lbl::before { content: "✓ "; color: var(--good); }
   #bar li.now .tick { background: var(--aurora); }
-  #bar li.now .lbl { color: var(--text); font-weight: 700; }
+  #bar li.now .lbl { color: var(--text); }
 
   .step { display: none; }
   .step.active { display: block; animation: fade .25s ease; }
   @keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-  .step > b { font-size: var(--fs-lg); font-weight: 700; letter-spacing: -.01em; display: block; margin-bottom: 4px; }
+  .step > h2 { font-size: var(--fs-xl); margin-bottom: 2px; }
+  .step > .hint:first-of-type { margin-top: 2px; font-size: var(--fs-sm); color: var(--dim); }
 
-  /* choice + archetype cards: a radio group that looks like cards. The mark on
-     the right is the selected state — the tint alone was only a color. */
-  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+  /* ---- step 1: the cast builder ---- */
+  #castGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; margin-top: 16px; }
+  .gcard { --gc: var(--ghost); position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 4px 14px; padding: 16px 16px 14px; border-radius: var(--r-lg); background: var(--glass-2); border: 1px solid color-mix(in srgb, var(--gc) 30%, var(--border)); }
+  .gcard .ghost-char { width: 64px; grid-row: span 2; align-self: start; margin-top: 2px; }
+  .gcard .g-name { font: 700 var(--fs-lg) var(--font-display); font-variation-settings: "SOFT" 100; color: var(--gc); background: transparent; border: 1px solid transparent; padding: 3px 8px; margin: 0 0 0 -9px; border-radius: var(--r-sm); width: calc(100% - 60px); }
+  .gcard .g-name:hover { border-color: var(--border); }
+  .gcard .g-name:focus { border-color: var(--accent-line); background: var(--glass-2); }
+  .gcard .g-vibe { font-size: var(--fs-xs); color: var(--dim); line-height: 1.45; min-height: 2.9em; }
+  .gcard .g-tools { position: absolute; top: 12px; right: 12px; display: flex; gap: 4px; }
+  .gcard .g-tools button { padding: 5px 8px; font-size: var(--fs-sm); line-height: 1; }
+  .gcard .arche { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .gcard .arche .chip { font-size: var(--fs-xs); padding: 4px 10px; }
+  .gcard .arche .chip.on { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 16%, transparent); }
+  .gcard .g-voice { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  .gcard .g-voice select { flex: 1; min-width: 0; padding: 7px 10px; font-size: var(--fs-sm); }
+  .gcard .g-voice button { padding: 7px 12px; }
+  .gcard .result { grid-column: 1 / -1; }
+  #addGhost { margin-top: 12px; border-style: dashed; width: 100%; padding: 12px; color: var(--dim); }
+  #addGhost:hover { color: var(--text); }
+
+  /* ---- shared step pieces ---- */
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
   .choice { display: flex; align-items: flex-start; gap: 13px; border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; cursor: pointer; background: var(--glass-2); transition: border-color .15s, background .15s; }
   .choice:hover { border-color: var(--accent-line); }
   .choice.selected { border-color: var(--accent); background: var(--accent-soft); }
   .choice b { display: block; margin-bottom: 2px; }
   .choice small { color: var(--dim); }
   .choice .txt { flex: 1; min-width: 0; }
-
   .mark {
     flex: none; width: 20px; height: 20px; border-radius: var(--r-full);
-    border: 2px solid var(--border-strong); background: transparent;
-    display: grid; place-items: center; margin-top: 2px;
-    font-size: calc(11px * var(--font-scale)); font-weight: 800; color: transparent;
-    transition: border-color .15s, background .15s;
+    border: 2px solid var(--border-strong); display: grid; place-items: center; margin-top: 2px;
+    font-size: calc(11px * var(--font-scale)); font-weight: 900; color: transparent;
   }
   .choice.selected .mark { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
-  .arche-card.selected .mark { border-color: var(--gc); background: var(--gc); color: #0b0b12; }
 
-  .arche-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
-  .arche-card { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 14px; cursor: pointer; background: var(--glass-2); display: flex; gap: 10px; align-items: center; transition: border-color .15s, background .15s; }
-  .arche-card:hover { border-color: var(--border-strong); }
-  .arche-card.selected { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 12%, transparent); }
-  .arche-card .em { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; background: var(--gc); flex: none; }
-  .arche-card .who { flex: 1; min-width: 0; }
-  .arche-card .al { font-weight: 650; font-size: var(--fs-sm); }
-  .arche-card .ap { font-size: var(--fs-xs); color: var(--faint); }
-
-  /* test result: a block callout, not a scrap of red text beside a button */
-  .test { margin-top: 14px; }
+  .test { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .result {
-    display: block; margin-top: 10px; padding: 9px 13px;
+    display: block; width: 100%; margin-top: 8px; padding: 9px 13px;
     border: 1px solid var(--border); border-radius: var(--r-md);
-    background: var(--glass-2); line-height: 1.5; overflow-wrap: anywhere;
+    background: var(--glass-2); line-height: 1.5; overflow-wrap: anywhere; font-size: var(--fs-sm);
   }
   .result:empty { display: none; }
   .result.ok  { border-color: rgba(110, 231, 168, .38); background: rgba(110, 231, 168, .10); }
   .result.err { border-color: rgba(255, 143, 143, .45); background: rgba(255, 143, 143, .10); }
   .result .fix { display: block; color: var(--dim); font-size: var(--fs-xs); margin-top: 4px; }
 
+  /* Outside a settings row the bare "i" marker floats without context, so the
+     wizard shows the question itself — a first-run reader needs the words. */
+  .step .why > summary { width: auto; height: auto; padding: 0; gap: 7px; border: 0; background: none; font-size: var(--fs-xs); color: var(--dim); }
+  .step .why > summary::before { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border-strong); display: inline-grid; place-items: center; }
+  .step .why > summary:hover { background: none; color: var(--text); }
+  .step .why[open] > summary { background: none; color: var(--text); }
   details.extra { margin-top: 12px; border: 1px solid var(--border); border-radius: var(--r-lg); padding: 12px 16px; background: var(--glass-2); }
-  details.extra > summary { cursor: pointer; color: var(--text); font-size: var(--fs-sm); font-weight: 600; }
+  details.extra > summary { cursor: pointer; font-size: var(--fs-sm); font-weight: 750; }
   details.extra[open] > summary { margin-bottom: 8px; }
+  .toggle { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-weight: 750; cursor: pointer; }
+  .toggle input { width: auto; margin: 0; }
 
-  #done { text-align: center; padding: 32px 0; display: none; }
-  #done .ghost { font-size: 56px; }
+  /* energy dial */
+  input[type=range].dial { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; background: var(--aurora); outline-offset: 4px; cursor: pointer; margin-top: 14px; padding: 0; }
+  input[type=range].dial::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .energy-lbls { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--faint); margin-top: 8px; }
+  .energy-now { text-align: center; margin-top: 18px; }
+  #energyName { font: 700 var(--fs-xl) var(--font-display); font-variation-settings: "SOFT" 100; }
+
+  /* done: the whole cast takes a bow */
+  #done { text-align: center; padding: 18px 0 8px; display: none; }
+  #doneCast { display: flex; justify-content: center; gap: 22px; margin-bottom: 14px; }
+  #doneCast .ghost-char { width: 60px; }
 
   nav { display: flex; align-items: center; gap: 14px; margin-top: 28px; }
   nav .commit { flex: 1; font-size: var(--fs-xs); color: var(--faint); }
-
-  /* energy dial */
-  input[type=range].dial { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; background: var(--aurora); outline-offset: 4px; cursor: pointer; margin-top: 16px; }
-  input[type=range].dial::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--bg); box-shadow: 0 2px 8px rgba(0,0,0,.5); }
-  .energy-lbls { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--faint); margin-top: 8px; }
-  #energyName { font-weight: 700; font-size: var(--fs-lg); }
+  @media (max-width: 560px) { #castGrid { grid-template-columns: 1fr; } #card { padding: 22px 18px; } }
 </style>
 </head>
 <body class="studio">
 <div id="card" class="card">
-  <div class="topline">
-    <div class="eyebrow">👻 Hype Ghost 3.0</div>
-    <div class="eyebrow count" id="stepCount">Step 1 of 6</div>
-  </div>
-  <h1 class="page-title" style="margin-top:4px">Let's build your room</h1>
-  <p class="sub" id="lede">Your practice chat, configured in a minute. Everything is changeable later in Settings.</p>
+  <div class="topline"><span>👻 Hype Ghost</span><span class="count" id="stepCount">Step 1 of 5</span></div>
+  <h1 class="page-title" style="margin-top:6px">Let's fill your room</h1>
+  <p class="sub" id="lede">A small cast of AI viewers who watch your stream, talk to you, and answer when you talk back. Takes about a minute; everything can be changed later.</p>
   <ol id="bar"></ol>
 
-  <!-- Step 1: goal -->
+  <!-- Step 1: the cast -->
   <div class="step" data-step="0">
-    <b id="h-0">What do you want from Hype Ghost?</b>
-    <div class="choices" id="goal" role="radiogroup" aria-labelledby="h-0">
-      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="practice"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Practice talking to chat</b><small>Build the habit of narrating and answering chat out loud, so you're sharp when real viewers show up.</small></span></div>
-      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="company"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Company on quiet streams</b><small>A chattier room so streaming to zero never feels like streaming to zero.</small></span></div>
-      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="vod"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Better VODs</b><small>Occasional prompts that give your VODs conversational structure — a bit more hands-off.</small></span></div>
-    </div>
-    <p class="hint" id="goalHint">Pick one — it sets the starting energy.</p>
+    <h2>Meet your cast</h2>
+    <p class="hint">Rename anyone, give them a different vibe, hear their voice, or 🎲 roll a new ghost.</p>
+    <div id="castGrid"></div>
+    <button id="addGhost">+ Add a ghost</button>
   </div>
 
-  <!-- Step 2: first ghost -->
+  <!-- Step 2: brain -->
   <div class="step" data-step="1">
-    <b id="h-1">Meet your first ghost.</b>
-    <p class="hint">Pick a vibe (more of the cast comes later), then name them.</p>
-    <div class="arche-grid" id="arches" role="radiogroup" aria-labelledby="h-1"></div>
-    <label for="botName">Name</label>
-    <input type="text" id="botName" maxlength="24" placeholder="Beacon">
-  </div>
-
-  <!-- Step 3: brain -->
-  <div class="step" data-step="2">
-    <b>Connect the brain.</b>
+    <h2>Connect the brain</h2>
+    <p class="hint">What writes the cast's messages.</p>
     <label for="provider">How should the cast think?</label>
     <select id="provider">
       <option value="anthropic">Claude API — best banter (paid, ~$0.20/hr)</option>
@@ -128,7 +132,7 @@
     </select>
     <div id="anthFields">
       <label for="apiKey">Anthropic API key</label>
-      <input type="password" id="apiKey" placeholder="sk-ant-…">
+      <input type="password" id="apiKey" placeholder="sk-ant-…" autocomplete="off">
       <p class="hint">From <a href="https://console.anthropic.com" target="_blank" rel="noreferrer">console.anthropic.com</a>.</p>
       <label for="model">Model</label>
       <select id="model"></select>
@@ -143,7 +147,7 @@
       <label for="oaiModel">Model</label>
       <input type="text" id="oaiModel" placeholder="qwen2.5vl:7b">
       <label for="oaiKey">API key (only if the endpoint needs one)</label>
-      <input type="password" id="oaiKey">
+      <input type="password" id="oaiKey" autocomplete="off">
       <details class="why">
         <summary>How do I run this for free?</summary>
         <p>Install <a href="https://ollama.com" target="_blank" rel="noreferrer">Ollama</a> and run <code>ollama pull qwen2.5vl:7b</code>: nothing leaves your PC, but the model shares your GPU with the game. Use a <b>vision-capable</b> model so the cast can see your stream.</p>
@@ -153,37 +157,61 @@
     <p class="hint" style="margin-top:16px"><a href="#" id="skipBrain">Skip this step</a> to look around in preview mode — $0, and the cast stays quiet.</p>
   </div>
 
-  <!-- Step 4: OBS -->
-  <div class="step" data-step="3">
-    <b>Let the cast see your stream.</b>
+  <!-- Step 3: stream -->
+  <div class="step" data-step="2">
+    <h2>Let them see your stream</h2>
     <p class="hint">In OBS: <b>Tools → WebSocket Server Settings</b> → enable the server, then copy the password here.</p>
     <div class="row">
       <div><label for="obsUrl">OBS WebSocket URL</label><input type="text" id="obsUrl" placeholder="ws://127.0.0.1:4455"></div>
-      <div><label for="obsPassword">Password</label><input type="password" id="obsPassword"></div>
+      <div><label for="obsPassword">Password</label><input type="password" id="obsPassword" autocomplete="off"></div>
     </div>
     <details class="why">
       <summary>Why does Hype Ghost need OBS?</summary>
-      <p>It takes a small screenshot of your live scene every so often, so the cast reacts to what is actually on screen instead of talking into the void. The screenshots go to your brain provider and nowhere else.</p>
+      <p>It takes a small screenshot of your live scene every so often, so the cast reacts to what is actually on screen. The screenshots go to your brain provider and nowhere else.</p>
     </details>
-    <div class="test"><button id="testObs">Test connection</button><span class="result" id="obsResult" role="status" aria-live="polite"></span></div>
-    <p class="hint">OBS closed right now? Skip it — the connection retries on its own.</p>
-  </div>
-
-  <!-- Step 5: energy -->
-  <div class="step" data-step="4">
-    <b>Set the room's energy.</b>
-    <p class="hint">One dial for how often the cast talks and what mood they're in. It's on the deck too, live.</p>
-    <div style="text-align:center;margin-top:18px"><span id="energyName">Balanced</span> <span style="color:var(--faint)">· <b id="energyNum">55</b></span></div>
-    <input type="range" class="dial" id="energy" min="0" max="100" value="55" aria-label="Room energy">
-    <div class="energy-lbls"><span>🌙 Chill</span><span>⚖️ Balanced</span><span>🔥 Hype</span></div>
-  </div>
-
-  <!-- Step 6: extras -->
-  <div class="step" data-step="5">
-    <b>Optional extras</b>
+    <div class="test">
+      <button id="testObs">Test connection</button>
+      <button id="installOverlay">📷 Add chat overlay to OBS</button>
+      <span class="result" id="obsResult" role="status" aria-live="polite"></span>
+    </div>
+    <p class="hint">OBS closed right now? Skip it — the connection retries on its own, and the overlay button lives in Settings → Stream too.</p>
     <details class="extra">
-      <summary>🎙️ Voice awareness — the cast hears what you say (recommended)</summary>
-      <p class="hint">Needs the free LocalVocal OBS plugin; speech-to-text runs locally.</p>
+      <summary>📺 Twitch — the cast quiets down when real viewers show up</summary>
+      <p class="hint">Read-only: it never touches your chat or metrics. Your channel name alone is enough.</p>
+      <label for="twChannel">Channel name</label>
+      <input type="text" id="twChannel">
+      <div class="row"><div><label for="twId">Client ID (optional)</label><input type="text" id="twId"></div><div><label for="twSecret">Client secret (optional)</label><input type="password" id="twSecret" autocomplete="off"></div></div>
+    </details>
+  </div>
+
+  <!-- Step 4: voices -->
+  <div class="step" data-step="3">
+    <h2>Give them voices</h2>
+    <p class="hint">Hear the cast out loud, each in their own voice. Point it at your headphones and it stays off your stream.</p>
+    <label class="toggle"><input type="checkbox" id="tts"> 🔊 Speak cast messages aloud</label>
+    <div id="ttsFields">
+      <label for="ttsEngine">Voices</label>
+      <select id="ttsEngine">
+        <option value="kokoro">Local neural voices — free, offline (one-time ~90 MB download)</option>
+        <option value="elevenlabs">ElevenLabs — most human-sounding (cloud, needs a key)</option>
+        <option value="windows">Windows voices — the old robotic ones</option>
+      </select>
+      <div id="elRow" style="display:none">
+        <label for="elKey">ElevenLabs API key</label>
+        <input type="password" id="elKey" autocomplete="off">
+        <p class="hint">From <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noreferrer">elevenlabs.io → API keys</a>. ElevenLabs bills per character (~250 lines on the free tier); if it fails, a line falls back to a Windows voice.</p>
+      </div>
+      <label for="ttsOut">Play on</label>
+      <select id="ttsOut"><option value="">(system default)</option></select>
+      <details class="why">
+        <summary>Using Voicemeeter or another mixer?</summary>
+        <p>Pick a mixer input such as <em>Voicemeeter AUX Input</em> and route that strip to your speakers (A) only, every stream (B) bus off. A hardware device the mixer holds in KS/ASIO mode can't be opened here, and Windows silently plays on the default device instead — usually your stream mix.</p>
+      </details>
+      <div class="test"><button id="ttsTest">🔊 Hear the cast</button><span class="result" id="ttsResult" role="status" aria-live="polite"></span></div>
+    </div>
+    <details class="extra">
+      <summary>🎙️ Let them hear you too (recommended)</summary>
+      <p class="hint">With the free LocalVocal OBS plugin, speech-to-text runs locally and the cast answers when you talk to them.</p>
       <details class="why">
         <summary>How do I set LocalVocal up?</summary>
         <p>Install <a href="https://obsproject.com/forum/resources/localvocal-local-live-captions-translation-on-the-go.1769/" target="_blank" rel="noreferrer">LocalVocal</a>, add its filter to your mic, and point it at a file or an OBS text source — then name that file or source below. Keep the plugin updated to match your OBS version: an outdated build can crash OBS.</p>
@@ -193,24 +221,26 @@
       <label for="trTarget">File path or text source name</label>
       <input type="text" id="trTarget" placeholder="C:/Users/you/captions.srt   or   LocalVocal Captions">
     </details>
-    <details class="extra">
-      <summary>📺 Twitch — auto-quiet when real people arrive</summary>
-      <p class="hint">Read-only — it never touches your chat or metrics.</p>
-      <details class="why">
-        <summary>What does the channel name unlock?</summary>
-        <p>Viewer detection, chat awareness, and live game/title context — keyless, via the community-run <a href="https://decapi.me" target="_blank" rel="noreferrer">DecAPI</a>. Power users can add app credentials from <a href="https://dev.twitch.tv/console" target="_blank" rel="noreferrer">dev.twitch.tv/console</a> to use the official API directly.</p>
-      </details>
-      <label for="twChannel">Channel name</label>
-      <input type="text" id="twChannel">
-      <div class="row"><div><label for="twId">Client ID (optional)</label><input type="text" id="twId"></div><div><label for="twSecret">Client secret (optional)</label><input type="password" id="twSecret"></div></div>
-    </details>
-    <p class="hint" style="margin-top:16px">To put the chat on your stream and VODs: Settings → Stream → <b>Add overlay to OBS</b>.</p>
+  </div>
+
+  <!-- Step 5: vibe -->
+  <div class="step" data-step="4">
+    <h2 id="h-goal">What's the room for?</h2>
+    <p class="hint">Sets how often they talk. The same dial sits on the deck, live.</p>
+    <div class="choices" id="goal" role="radiogroup" aria-labelledby="h-goal">
+      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="practice"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Practice talking to chat</b><small>A steady pace, with questions you can answer out loud.</small></span></div>
+      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="company"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Company on quiet streams</b><small>A chattier room, so streaming to zero never feels like it.</small></span></div>
+      <div class="choice" tabindex="0" role="radio" aria-checked="false" data-goal="vod"><span class="mark" aria-hidden="true">✓</span><span class="txt"><b>Better VODs</b><small>They hang back and favor prompts that give segments structure.</small></span></div>
+    </div>
+    <div class="energy-now"><span id="energyName">Balanced</span> <span style="color:var(--faint)">· <b id="energyNum">55</b></span></div>
+    <input type="range" class="dial" id="energy" min="0" max="100" value="55" aria-label="Room energy">
+    <div class="energy-lbls"><span>🌙 Chill</span><span>⚖️ Balanced</span><span>🔥 Hype</span></div>
   </div>
 
   <div id="done">
-    <div class="ghost">👻</div>
-    <h2>Your room is ready!</h2>
-    <p class="sub" id="doneMsg">Saving…</p>
+    <div id="doneCast" class="talking"></div>
+    <h2 class="page-title" style="font-size:var(--fs-xl)">Your room is ready</h2>
+    <p class="sub" id="doneMsg" style="margin-inline:auto">Saving…</p>
   </div>
 
   <nav>
@@ -221,24 +251,30 @@
 </div>
 
 <script>
-  const STEPS = 6;
-  // Names double as the progress rail's labels and as the "Next: …" promise on
+  const STEP_NAMES = ['Cast', 'Brain', 'Stream', 'Voices', 'Vibe'];
+  const STEPS = STEP_NAMES.length;
+  // The step names double as the rail's labels and as the "Next: …" promise on
   // the primary button, so the map of the wizard is written down exactly once.
-  const STEP_NAMES = ['Goal', 'Ghost', 'Brain', 'Stream', 'Energy', 'Extras'];
-  const NEXT_LABEL = ['Next: your ghost', 'Next: the brain', 'Next: your stream', 'Next: the energy', 'Next: extras'];
-  let step = 0, cfg = null, apiKeySaved = false, canRestart = false;
-  let archetypes = [], palette = {}, chosenArche = null;
+  let step = 0, cfg = null, apiKeySaved = false, elevenKeySaved = false;
+  let archetypes = [], palette = {}, ghostNames = [], kokoroVoices = [], kokoroDefaults = [];
   const $ = (id) => document.getElementById(id);
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const SAMPLE_LINES = [
+    "No way, did you just pull that off? Okay, I'm actually impressed.",
+    'Wait wait wait, go back. What was that in the corner?',
+    'Honestly, this is my favorite part of the whole run.',
+    'You are not making that jump. ...Oh. Oh, you made it.',
+  ];
 
+  // ---------- progress rail ----------
   const bar = $('bar');
-  for (let i = 0; i < STEPS; i++) {
+  STEP_NAMES.forEach((name, i) => {
     const li = document.createElement('li');
     li.innerHTML = '<span class="tick"></span><span class="lbl"></span>';
-    li.querySelector('.lbl').textContent = STEP_NAMES[i];
-    li.title = `Step ${i + 1} of ${STEPS} — ${STEP_NAMES[i]}`;
+    li.querySelector('.lbl').textContent = name;
+    li.title = `Step ${i + 1} of ${STEPS}: ${name}`;
     bar.appendChild(li);
-  }
-
+  });
   function show() {
     document.querySelectorAll('.step').forEach((el) => el.classList.toggle('active', Number(el.dataset.step) === step));
     [...bar.children].forEach((li, i) => {
@@ -249,139 +285,295 @@
     $('stepCount').textContent = `Step ${step + 1} of ${STEPS}`;
     $('back').style.visibility = step === 0 ? 'hidden' : 'visible';
     const last = step === STEPS - 1;
-    $('next').textContent = last ? 'Finish setup' : NEXT_LABEL[step];
+    $('next').textContent = last ? 'Finish setup' : `Next: ${STEP_NAMES[step + 1].toLowerCase()}`;
     $('commitNote').textContent = last ? '' : 'Nothing is saved until you finish.';
-    // The pitch is for the doorway. Once they're walking through it, the step
-    // rail says where they are and this is just a line they've already read.
-    $('lede').hidden = step > 0;
+    $('lede').hidden = step > 0; // the pitch is for the doorway
+    if (step === 3) fillDevices();
   }
 
-  fetch('/api/config').then((r) => r.json()).then((data) => {
-    cfg = data.config; apiKeySaved = data.apiKeySaved; canRestart = data.canRestart;
-    document.documentElement.style.setProperty('--font-scale', Math.min(1.5, Math.max(1, Number(cfg.app?.fontScale) || 1)));
-    archetypes = data.archetypes || []; palette = data.palette || {};
-    $('model').innerHTML = data.models.map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
-    // archetype cards
-    $('arches').innerHTML = archetypes.map((a) => {
-      const hex = (palette[a.color] || {}).hex || '#5ad1ff';
-      return `<div class="arche-card" tabindex="0" role="radio" aria-checked="false" data-id="${a.id}" style="--gc:${hex}"><div class="em">${a.emoji}</div><div class="who"><div class="al">${a.label}</div><div class="ap">${a.personality.split(';')[0]}</div></div><span class="mark" aria-hidden="true">✓</span></div>`;
-    }).join('');
-    document.querySelectorAll('.arche-card').forEach((c) => c.onclick = () => chooseArche(c));
-    // default selection: first archetype, name from config
-    chooseArche(document.querySelector('.arche-card'));
-    $('botName').value = (data.cast && data.cast[0] && data.cast[0].name) || cfg.bot.name;
-    $('apiKey').placeholder = apiKeySaved ? 'saved ✓ — leave blank to keep' : 'sk-ant-…';
-    if (data.openaiKeySaved) $('oaiKey').placeholder = 'saved ✓ — leave blank to keep';
-    if (data.twitchSecretSaved) $('twSecret').placeholder = 'saved ✓ — leave blank to keep';
-    // A model set in Settings → Brain → "Custom model ID…" isn't in the catalog.
-    // Carry it as its own option so re-running the wizard keeps it instead of
-    // blanking it (an unmatched value would leave the select with no selection).
-    if (cfg.anthropic.model && !data.models.some((m) => m.id === cfg.anthropic.model)) {
-      $('model').insertAdjacentHTML('beforeend',
-        `<option value="${cfg.anthropic.model.replace(/"/g, '&quot;')}">${cfg.anthropic.model} (custom)</option>`);
-    }
-    $('model').value = cfg.anthropic.model; $('provider').value = cfg.brain.provider;
-    $('oaiBase').value = cfg.brain.openaiBaseUrl; $('oaiModel').value = cfg.brain.openaiModel; $('oaiKey').value = cfg.brain.openaiApiKey;
-    toggleProvider();
-    $('obsUrl').value = cfg.obs.url; $('obsPassword').value = cfg.obs.password;
-    setEnergy(Number.isFinite(cfg.energy) ? cfg.energy : 55);
-    $('trMode').value = cfg.transcript.mode;
-    $('trTarget').value = cfg.transcript.mode === 'textSource' ? cfg.transcript.textSource : cfg.transcript.file;
-    $('twChannel').value = cfg.twitch.channel; $('twId').value = cfg.twitch.clientId; $('twSecret').value = cfg.twitch.clientSecret;
-  });
+  // ---------- the cast builder ----------
+  // Each ghost: { name, archetype, color, voice: { kokoro?, elevenlabs? } }.
+  // Voices here are picked from the local set unless an ElevenLabs key is
+  // already saved; the engine choice itself is on the Voices step.
+  let ghosts = [];
+  const castEngine = () => (elevenKeySaved ? 'elevenlabs' : 'kokoro');
+  let elevenList = [];
+  const voiceList = () => (castEngine() === 'elevenlabs' ? elevenList : kokoroVoices);
+  const archetypeById = (id) => archetypes.find((a) => a.id === id) || archetypes[0];
+  const hexOf = (key) => (palette[key] || {}).hex || '#5ad1ff';
 
+  // `others` = the ghosts this one must not duplicate (everyone but the slot being rolled)
+  function randomGhost(others = ghosts) {
+    const usedNames = new Set(others.map((g) => g.name.toLowerCase()));
+    const usedArche = new Set(others.map((g) => g.archetype));
+    const usedColors = new Set(others.map((g) => g.color));
+    const usedVoices = new Set(others.map((g, i) => voiceOf(g, i)));
+    const a = pick(archetypes.filter((x) => !usedArche.has(x.id))) || pick(archetypes);
+    const color = !usedColors.has(a.color) ? a.color : Object.keys(palette).find((k) => !usedColors.has(k)) || a.color;
+    const v = pick(voiceList().filter((x) => !usedVoices.has(x.id)));
+    return {
+      name: pick(ghostNames.filter((n) => !usedNames.has(n.toLowerCase()))) || `Ghost ${others.length + 1}`,
+      archetype: a.id, color, voice: v ? { [castEngine()]: v.id } : {},
+    };
+  }
+  function voiceOf(g, i, eng = castEngine()) {
+    if (g.voice && g.voice[eng]) return g.voice[eng];
+    if (eng === 'kokoro') return kokoroDefaults[i % kokoroDefaults.length];
+    return (elevenList[i % (elevenList.length || 1)] || {}).id || '';
+  }
+
+  function renderCast() {
+    const grid = $('castGrid');
+    grid.innerHTML = '';
+    ghosts.forEach((g, i) => {
+      const a = archetypeById(g.archetype);
+      const card = document.createElement('div');
+      card.className = 'gcard';
+      card.style.setProperty('--gc', hexOf(g.color));
+      card.innerHTML = `
+        <span class="ghost-char">${HG.ghostSvg(g.archetype)}</span>
+        <input class="g-name" maxlength="24" aria-label="Ghost name">
+        <div class="g-vibe"></div>
+        <div class="g-tools">
+          <button class="ghostbtn g-roll" title="Roll a new ghost" aria-label="Roll a new ghost">🎲</button>
+          ${ghosts.length > 1 ? '<button class="ghostbtn g-rm" title="Remove" aria-label="Remove this ghost">✕</button>' : ''}
+        </div>
+        <div class="arche">${archetypes.map((x) => `<span class="chip ${x.id === g.archetype ? 'on' : ''}" data-arche="${x.id}" tabindex="0" role="button">${x.emoji} ${x.label}</span>`).join('')}</div>
+        <div class="g-voice"><select aria-label="Voice"></select><button class="g-hear">▶ Hear</button></div>
+        <span class="result" role="status" aria-live="polite"></span>`;
+      const nameEl = card.querySelector('.g-name');
+      nameEl.value = g.name;
+      nameEl.oninput = () => { g.name = nameEl.value; };
+      card.querySelector('.g-vibe').textContent = a ? a.personality : '';
+      card.querySelector('.g-roll').onclick = () => { ghosts[i] = randomGhost(ghosts.filter((_, j) => j !== i)); renderCast(); };
+      const rm = card.querySelector('.g-rm');
+      if (rm) rm.onclick = () => { ghosts.splice(i, 1); renderCast(); };
+      card.querySelectorAll('[data-arche]').forEach((chip) => {
+        chip.onclick = () => {
+          const na = archetypeById(chip.dataset.arche);
+          g.archetype = na.id;
+          // take the vibe's stage color when nobody else wears it
+          if (!ghosts.some((o) => o !== g && o.color === na.color)) g.color = na.color;
+          renderCast();
+        };
+        chip.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chip.click(); } };
+      });
+      const sel = card.querySelector('select');
+      const list = voiceList();
+      const auto = list.find((v) => v.id === voiceOf({}, i));
+      sel.replaceChildren(new Option(auto ? `Auto (${auto.name})` : 'Auto', ''),
+        ...list.map((v) => new Option([v.name, [v.gender, v.accent].filter(Boolean).join(' ')].filter(Boolean).join(' · '), v.id)));
+      sel.value = (g.voice || {})[castEngine()] || '';
+      sel.onchange = () => { g.voice = { ...(g.voice || {}), [castEngine()]: sel.value }; };
+      card.querySelector('.g-hear').onclick = () => hear(g, i, card.querySelector('.result'), card);
+      grid.appendChild(card);
+    });
+    $('addGhost').style.display = ghosts.length >= 4 ? 'none' : '';
+  }
+  $('addGhost').onclick = () => { ghosts.push(randomGhost()); renderCast(); };
+
+  // ---------- hearing a voice ----------
+  async function playBlob(blob, device) {
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    try {
+      if (device) {
+        const sink = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.kind === 'audiooutput' && d.label === device);
+        if (!sink) throw new Error(`output device “${device}” not found`);
+        await audio.setSinkId(sink.deviceId);
+      }
+      await new Promise((done, fail) => { audio.onended = done; audio.onerror = () => fail(new Error('playback failed')); audio.play().catch(fail); });
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function hear(g, i, out, card, { engine = castEngine(), device = '' } = {}) {
+    const name = (g.name || '').trim() || 'This ghost';
+    setResult(out, '', `${name}: warming up…`);
+    const poll = engine === 'kokoro' && setInterval(async () => {
+      const st = await fetch('/api/tts/status').then((r) => r.json()).catch(() => null);
+      if (st && st.kokoro.state === 'loading') out.textContent = `Downloading the local voice model… ${st.kokoro.progress}%`;
+    }, 600);
+    try {
+      const res = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: SAMPLE_LINES[i % SAMPLE_LINES.length], engine, index: i,
+          // a voice id only means something to its own engine; blank lets the server pick a distinct default
+          voice: engine === 'kokoro' || (engine === 'elevenlabs' && elevenList.length) ? voiceOf(g, i, engine) : '', apiKey: engine === 'elevenlabs' ? $('elKey').value.trim() : '' }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'synthesis failed');
+      const used = res.headers.get('X-Voice-Engine');
+      if (poll) clearInterval(poll);
+      setResult(out, '', '');
+      if (card) card.classList.add('talking', 'voicing');
+      await playBlob(await res.blob(), device);
+      if (used && used !== engine) { setResult(out, 'err', `${engine === 'elevenlabs' ? 'ElevenLabs' : 'The local voice'} didn't answer, so a Windows voice played instead.`, engine === 'elevenlabs' ? 'Check the key, then try again.' : 'Check your internet connection for the one-time download.'); return false; }
+      return true;
+    } catch (err) {
+      setResult(out, 'err', '✗ ' + readable(err.message));
+      return false;
+    } finally {
+      if (poll) clearInterval(poll);
+      if (card) card.classList.remove('talking', 'voicing');
+    }
+  }
+
+  // ---------- step 4: voices ----------
+  function syncTtsUi() {
+    $('ttsFields').style.display = $('tts').checked ? '' : 'none';
+    $('elRow').style.display = $('ttsEngine').value === 'elevenlabs' ? '' : 'none';
+  }
+  $('tts').onchange = syncTtsUi;
+  $('ttsEngine').onchange = syncTtsUi;
+  let devicesFilled = false;
+  async function fillDevices() {
+    if (devicesFilled) return;
+    devicesFilled = true;
+    let outs = [];
+    try {
+      outs = (await navigator.mediaDevices.enumerateDevices())
+        .filter((d) => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications' && d.label)
+        .map((d) => d.label);
+    } catch {}
+    const saved = cfg.app.ttsOutputDevice || '';
+    $('ttsOut').replaceChildren(new Option('(system default)', ''), ...[...new Set(outs)].map((l) => new Option(l, l)));
+    if (saved && !outs.includes(saved)) $('ttsOut').appendChild(new Option(saved + ' (saved)', saved));
+    $('ttsOut').value = saved;
+  }
+  $('ttsTest').onclick = async () => {
+    const engine = $('ttsEngine').value;
+    $('ttsTest').disabled = true;
+    // On this step the engine may differ from the one the cast step picked
+    // voices for; ghosts without a voice for it get a distinct default.
+    for (let i = 0; i < ghosts.length; i++) {
+      if (!(await hear(ghosts[i], i, $('ttsResult'), null, { engine, device: $('ttsOut').value }))) break;
+      setResult($('ttsResult'), 'ok', `✓ ${ghosts.slice(0, i + 1).map((g) => g.name).join(', ')}`);
+    }
+    $('ttsTest').disabled = false;
+  };
+
+  // ---------- step 5: vibe ----------
+  const GOAL = { practice: 55, company: 78, vod: 38 };
   function select(card, group) {
     document.querySelectorAll(group).forEach((c) => { c.classList.remove('selected'); c.setAttribute('aria-checked', 'false'); });
     card.classList.add('selected'); card.setAttribute('aria-checked', 'true');
   }
-  function chooseArche(card) {
-    if (!card) return;
-    select(card, '.arche-card');
-    chosenArche = archetypes.find((a) => a.id === card.dataset.id);
-  }
-
-  // goal -> energy default
-  const GOAL = { practice: { e: 55, hint: 'A steady conversational pace, with the occasional question you can answer out loud.' },
-    company: { e: 78, hint: 'The room will lean lively.' },
-    vod: { e: 38, hint: 'The cast hangs back and favors messages that give segments structure.' } };
-  function chooseGoal(c) {
-    select(c, '#goal .choice');
-    const p = GOAL[c.dataset.goal]; setEnergy(p.e); $('goalHint').textContent = p.hint;
-  }
-  $('goal').addEventListener('click', (e) => { const c = e.target.closest('.choice'); if (c) chooseGoal(c); });
-
-  // energy dial
+  $('goal').addEventListener('click', (e) => { const c = e.target.closest('.choice'); if (c) { select(c, '#goal .choice'); setEnergy(GOAL[c.dataset.goal]); } });
   function energyName(v) { return v < 20 ? 'Sleepy' : v < 40 ? 'Chill' : v < 65 ? 'Balanced' : v < 85 ? 'Lively' : 'Electric'; }
   function setEnergy(v) { $('energy').value = v; $('energyNum').textContent = v; $('energyName').textContent = energyName(v); }
   $('energy').addEventListener('input', (e) => setEnergy(Number(e.target.value)));
-
   // Card groups behave like radio groups: Enter/Space picks, arrows move.
   document.addEventListener('keydown', (e) => {
     const el = document.activeElement;
-    const group = el?.classList?.contains('arche-card') ? '.arche-card' : el?.classList?.contains('choice') ? '#goal .choice' : null;
-    if (!group) return;
+    if (!el?.classList?.contains('choice')) return;
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); return; }
     const dir = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0;
     if (!dir) return;
     e.preventDefault();
-    const all = [...document.querySelectorAll(group)];
+    const all = [...document.querySelectorAll('#goal .choice')];
     const nextEl = all[(all.indexOf(el) + dir + all.length) % all.length];
     nextEl.focus(); nextEl.click();
   });
 
+  // ---------- brain + OBS ----------
   function toggleProvider() {
     const oai = $('provider').value === 'openai';
-    $('anthFields').style.display = oai ? 'none':''; $('oaiFields').style.display = oai ? '':'none';
-    // A result from the other provider is answering a question nobody asked.
-    setResult($('keyResult'), '', '');
+    $('anthFields').style.display = oai ? 'none' : ''; $('oaiFields').style.display = oai ? '' : 'none';
+    setResult($('keyResult'), '', ''); // a result from the other provider answers a question nobody asked
   }
   $('provider').onchange = toggleProvider;
 
-  // Providers answer with raw JSON bodies. Show the sentence a human can act on
-  // and keep the rest out of the way — an error is a prompt, not a stack trace.
+  // Providers answer with raw JSON bodies. Show the sentence a human can act on.
   function readable(err) {
     let s = String(err || 'failed');
     const m = s.match(/"message"\s*:\s*"((?:[^"\\]|\\.)*)"/);
     if (m) { try { s = JSON.parse(`"${m[1]}"`); } catch { s = m[1]; } }
     s = s.replace(/\s+/g, ' ').trim();
-    // Node's socket errors are accurate and unreadable. Say the same thing in words.
-    if (/ECONNREFUSED/i.test(s)) s = "Nothing answered at that address — is the server running?";
+    if (/ECONNREFUSED/i.test(s)) s = 'Nothing answered at that address — is the server running?';
     else if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(s)) s = "That address couldn't be found.";
-    else if (/ETIMEDOUT|timeout/i.test(s)) s = "The connection timed out.";
+    else if (/ETIMEDOUT|timeout/i.test(s)) s = 'The connection timed out.';
     return s.length > 220 ? s.slice(0, 219) + '…' : s;
   }
   function setResult(el, cls, text, fix) {
-    el.className = 'result' + (cls ? ' ' + cls : '');
+    el.classList.remove('ok', 'err'); if (cls) el.classList.add(cls);
     el.textContent = text;
     if (fix) { const s = document.createElement('span'); s.className = 'fix'; s.textContent = fix; el.appendChild(s); }
   }
+  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+    .then((x) => x.json()).catch((e) => ({ ok: false, error: e.message }));
 
   $('testKey').onclick = async () => {
     const el = $('keyResult'); setResult(el, '', 'Testing…');
-    const body = $('provider').value === 'openai'
-      ? { provider:'openai', baseUrl: $('oaiBase').value.trim(), model: $('oaiModel').value.trim(), apiKey: $('oaiKey').value.trim() }
-      : { apiKey: $('apiKey').value.trim(), model: $('model').value };
-    const r = await fetch('/api/test-key', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) }).then((x)=>x.json()).catch((e)=>({ok:false,error:e.message}));
+    const oai = $('provider').value === 'openai';
+    const r = await post('/api/test-key', oai
+      ? { provider: 'openai', baseUrl: $('oaiBase').value.trim(), model: $('oaiModel').value.trim(), apiKey: $('oaiKey').value.trim() }
+      : { apiKey: $('apiKey').value.trim(), model: $('model').value });
     if (r.ok) setResult(el, 'ok', '✓ Works' + (r.note ? ' — ' + r.note : ''));
-    else setResult(el, 'err', '✗ ' + readable(r.error), $('provider').value === 'openai'
+    else setResult(el, 'err', '✗ ' + readable(r.error), oai
       ? 'Check the endpoint is running and the model name matches one it has pulled.'
       : 'Check the key was pasted whole, and that it has credit on console.anthropic.com.');
   };
+  const obsBody = () => ({ url: $('obsUrl').value.trim() || 'ws://127.0.0.1:4455', password: $('obsPassword').value });
   $('testObs').onclick = async () => {
     const el = $('obsResult'); setResult(el, '', 'Testing…');
-    const r = await fetch('/api/test-obs', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ url: $('obsUrl').value.trim(), password: $('obsPassword').value }) }).then((x)=>x.json()).catch((e)=>({ok:false,error:e.message}));
-    if (r.ok) setResult(el, 'ok', `✓ Connected — current scene: "${r.scene}"`);
-    else setResult(el, 'err', '✗ ' + readable(r.error),
-      'Is OBS open, with Tools → WebSocket Server Settings enabled?');
+    const r = await post('/api/test-obs', obsBody());
+    if (r.ok) setResult(el, 'ok', `✓ Connected — current scene: “${r.scene}”`);
+    else setResult(el, 'err', '✗ ' + readable(r.error), 'Is OBS open, with Tools → WebSocket Server Settings enabled?');
+  };
+  $('installOverlay').onclick = async () => {
+    const el = $('obsResult'); setResult(el, '', 'Adding the overlay…');
+    const r = await post('/api/install-overlay', obsBody());
+    if (r.ok) setResult(el, 'ok', r.created ? `✓ Added “Hype Ghost Overlay” to the scene “${r.scene}”. Move and resize it in OBS.` : '✓ The overlay was already in OBS; its address is up to date.');
+    else setResult(el, 'err', '✗ ' + readable(r.error));
   };
 
-  // "Just looking" escape hatch on the brain step: advance without a key so
-  // the whole app is explorable in preview mode (Next still validates).
+  // "Just looking" escape hatch: advance without a key; the deck runs in preview mode.
   $('skipBrain').onclick = (e) => { e.preventDefault(); setResult($('keyResult'), '', ''); step++; show(); };
 
+  // ---------- load ----------
+  fetch('/api/config').then((r) => r.json()).then(async (data) => {
+    cfg = data.config; apiKeySaved = data.apiKeySaved; elevenKeySaved = Boolean(data.elevenlabsKeySaved);
+    document.documentElement.style.setProperty('--font-scale', Math.min(1.5, Math.max(1, Number(cfg.app?.fontScale) || 1)));
+    archetypes = data.archetypes || []; palette = data.palette || {}; ghostNames = data.ghostNames || [];
+    kokoroVoices = data.kokoroVoices || []; kokoroDefaults = data.kokoroDefaults || [];
+    if (elevenKeySaved) {
+      const r = await post('/api/tts/voices', { engine: 'elevenlabs' });
+      elevenList = r.ok ? r.voices : [];
+      if (!elevenList.length) elevenKeySaved = false; // a key that lists nothing is no use for picking voices
+    }
+    // Re-running the wizard keeps the cast you have; a first run rolls two ghosts.
+    const saved = cfg.app.setupComplete && Array.isArray(data.cast) ? data.cast : [];
+    ghosts = saved.map((c) => ({ name: c.name, archetype: c.archetype || 'curious', color: c.color, voice: c.voice || {} }));
+    while (ghosts.length < 2 && !saved.length) ghosts.push(randomGhost());
+    renderCast();
+
+    $('model').replaceChildren(...data.models.map((m) => new Option(m.label, m.id)));
+    if (cfg.anthropic.model && !data.models.some((m) => m.id === cfg.anthropic.model)) {
+      $('model').appendChild(new Option(cfg.anthropic.model + ' (custom)', cfg.anthropic.model));
+    }
+    $('model').value = cfg.anthropic.model; $('provider').value = cfg.brain.provider;
+    $('apiKey').placeholder = apiKeySaved ? 'saved ✓ — leave blank to keep' : 'sk-ant-…';
+    if (data.openaiKeySaved) $('oaiKey').placeholder = 'saved ✓ — leave blank to keep';
+    if (data.twitchSecretSaved) $('twSecret').placeholder = 'saved ✓ — leave blank to keep';
+    if (elevenKeySaved) $('elKey').placeholder = 'saved ✓ — leave blank to keep';
+    $('oaiBase').value = cfg.brain.openaiBaseUrl; $('oaiModel').value = cfg.brain.openaiModel;
+    toggleProvider();
+    $('obsUrl').value = cfg.obs.url; $('obsPassword').value = cfg.obs.password;
+    $('twChannel').value = cfg.twitch.channel; $('twId').value = cfg.twitch.clientId;
+    // Voices default on: hearing the cast is what makes the room feel real.
+    $('tts').checked = cfg.app.setupComplete ? cfg.app.tts === true : true;
+    const eng = cfg.app.ttsEngine || 'auto';
+    $('ttsEngine').value = eng === 'auto' ? (elevenKeySaved ? 'elevenlabs' : 'kokoro') : eng;
+    syncTtsUi();
+    $('trMode').value = cfg.transcript.mode;
+    $('trTarget').value = cfg.transcript.mode === 'textSource' ? cfg.transcript.textSource : cfg.transcript.file;
+    setEnergy(Number.isFinite(cfg.energy) ? cfg.energy : 55);
+  });
+
+  // ---------- navigation + finish ----------
   $('back').onclick = () => { if (step > 0) { step--; show(); } };
   $('next').onclick = async () => {
-    if (step === 2) {
+    if (step === 0 && ghosts.some((g) => !g.name.trim())) {
+      const empty = [...document.querySelectorAll('.g-name')].find((el) => !el.value.trim());
+      empty.focus(); empty.placeholder = 'Give them a name'; return;
+    }
+    if (step === 1) {
       const oai = $('provider').value === 'openai';
       const el = $('keyResult');
       if (!oai && !$('apiKey').value.trim() && !apiKeySaved) {
@@ -395,11 +587,19 @@
     }
     if (step < STEPS - 1) { step++; show(); return; }
 
-    // Finish: build a one-ghost cast from the chosen archetype + name.
-    const a = chosenArche || archetypes[0] || { color:'aqua', personality:'friendly and curious' };
-    const name = $('botName').value.trim() || 'Beacon';
-    cfg.cast = [{ id: name.toLowerCase().replace(/[^a-z0-9]+/g,'-') || 'ghost-1', name, personality: a.personality, color: a.color, archetype: a.id, enabled: true }];
-    cfg.bot = { ...cfg.bot, name, personality: a.personality };
+    // Finish: the cast as built, plus everything else, in one save.
+    const used = new Set();
+    cfg.cast = ghosts.map((g, i) => {
+      const name = g.name.trim();
+      let id = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `ghost-${i + 1}`;
+      while (used.has(id)) id += '-' + (i + 1);
+      used.add(id);
+      const voice = Object.fromEntries(Object.entries(g.voice || {}).filter(([, v]) => v));
+      return { id, name, personality: archetypeById(g.archetype).personality, color: g.color, archetype: g.archetype, ...(Object.keys(voice).length ? { voice } : {}), enabled: true };
+    });
+    // the 2.x bot/bot2 mirror, kept for back-compat (Settings writes it the same way)
+    cfg.bot = { ...cfg.bot, name: cfg.cast[0].name, personality: cfg.cast[0].personality };
+    cfg.bot2 = cfg.cast[1] ? { ...cfg.bot2, enabled: true, name: cfg.cast[1].name, personality: cfg.cast[1].personality } : { ...cfg.bot2, enabled: false };
     cfg.anthropic = { ...cfg.anthropic, apiKey: $('apiKey').value.trim(), model: $('model').value };
     cfg.brain = { ...cfg.brain, provider: $('provider').value, openaiBaseUrl: $('oaiBase').value.trim() || 'http://localhost:11434/v1', openaiModel: $('oaiModel').value.trim(), openaiApiKey: $('oaiKey').value.trim() };
     cfg.obs = { ...cfg.obs, url: $('obsUrl').value.trim() || 'ws://127.0.0.1:4455', password: $('obsPassword').value };
@@ -407,22 +607,20 @@
     const mode = $('trMode').value, target = $('trTarget').value.trim();
     cfg.transcript = { ...cfg.transcript, mode: mode !== 'off' && !target ? 'off' : mode, ...(mode === 'file' ? { file: target } : {}), ...(mode === 'textSource' ? { textSource: target } : {}) };
     cfg.twitch = { ...cfg.twitch, channel: $('twChannel').value.trim(), clientId: $('twId').value.trim(), clientSecret: $('twSecret').value.trim() };
-    // Finishing the wizard — with or without a brain — means '/' serves the
-    // dashboard from now on instead of bouncing back here.
-    cfg.app = { ...cfg.app, setupComplete: true };
+    cfg.elevenlabs = { ...cfg.elevenlabs, apiKey: $('elKey').value.trim() };
+    // Finishing the wizard — with or without a brain — means '/' serves the deck from now on.
+    cfg.app = { ...cfg.app, setupComplete: true, tts: $('tts').checked, ttsEngine: $('ttsEngine').value, ttsOutputDevice: $('ttsOut').value || cfg.app.ttsOutputDevice || '' };
 
     $('next').disabled = true;
-    const r = await fetch('/api/config', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(cfg) }).then((x)=>x.json()).catch((e)=>({ok:false,error:e.message}));
-    if (!r.ok) { $('next').disabled = false; alert('Saving failed: ' + (r.error || 'unknown error')); return; }
+    const r = await post('/api/config', cfg);
+    if (!r.ok) { $('next').disabled = false; setResult($('ttsResult'), 'err', 'Saving failed: ' + (r.error || 'unknown error')); return; }
     document.querySelectorAll('.step').forEach((el) => el.classList.remove('active'));
-    document.querySelector('nav').style.display = 'none'; bar.style.display = 'none'; $('stepCount').style.display = 'none'; $('done').style.display = 'block';
-    const brainConfigured = $('provider').value === 'openai'
-      ? Boolean($('oaiModel').value.trim())
-      : Boolean($('apiKey').value.trim() || apiKeySaved);
+    document.querySelector('nav').style.display = 'none'; bar.style.display = 'none'; $('stepCount').style.display = 'none';
+    $('doneCast').innerHTML = ghosts.map((g) => `<span class="ghost-char" style="--gc:${hexOf(g.color)}">${HG.ghostSvg(g.archetype, g.name)}</span>`).join('');
+    $('done').style.display = 'block';
+    const brainConfigured = $('provider').value === 'openai' ? Boolean($('oaiModel').value.trim()) : Boolean($('apiKey').value.trim() || apiKeySaved);
     const preview = brainConfigured ? '' : ' Preview mode — the cast stays quiet until you add a brain in Settings.';
-    $('doneMsg').textContent = (r.restarting ? 'Saving and restarting Hype Ghost…'
-      : r.applied ? 'Saved — your room is live.'
-      : 'Saved — restart the server to apply your settings.') + preview;
+    $('doneMsg').textContent = (r.restarting ? 'Saving and restarting Hype Ghost…' : r.applied ? 'Saved — your room is live.' : 'Saved — restart the server to apply your settings.') + preview;
     if (r.restarting) setTimeout(() => { location.href = '/'; }, 4000);
     else if (r.applied) setTimeout(() => { location.href = '/'; }, 1500);
   };

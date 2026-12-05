@@ -5,6 +5,7 @@
 <title>Hype Ghost — Settings</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="/theme.css">
+<script src="/ghosts.js"></script>
 <style>
   /* layout only — tokens & components come from theme.css */
   body { min-height: 100vh; }
@@ -57,7 +58,9 @@
   #cast { display: flex; flex-direction: column; gap: 14px; }
   .ghost-card { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; background: var(--glass-2); position: relative; }
   .ghost-card .gc-top { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-  .ghost-card .av { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--bg); flex: none; }
+  .ghost-card .ghost-char { width: 44px; }
+  .ghost-card .ghost-char::after { display: none; }
+  .ghost-card .c-name { font: 700 var(--fs-lg) var(--font-display); font-variation-settings: "SOFT" 100; color: var(--gc); }
   .ghost-card .gc-name { flex: 1; }
   .ghost-card .gc-name input { margin: 0; }
   .ghost-card .rm { flex: none; padding: 6px 10px; }
@@ -66,6 +69,8 @@
   .swatch.on { border-color: #fff; box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px currentColor; }
   .arche { display: flex; gap: 7px; flex-wrap: wrap; margin-top: 8px; }
   #addGhost { margin-top: 2px; }
+  .voice-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .voice-row select { flex: 1; min-width: 12em; margin: 0; }
 
   /* mic check */
   .miccheck { border: 1px solid var(--border); border-radius: var(--r-lg); padding: 14px 16px; background: var(--glass-2); margin-top: 12px; max-width: 46em; }
@@ -631,18 +636,41 @@
           <h2>🔊 Speaking aloud</h2>
           <div class="setting on-off">
             <label class="lbl" for="tts"><input type="checkbox" id="tts" data-path="app.tts" data-type="bool"><span>Speak cast messages aloud</span></label>
-            <p class="hint">Windows voices, fully local. Point it at your headphones to keep chat off the VOD.</p>
+            <p class="hint">Each ghost talks in its own voice — pick them per ghost on the Cast tab. Point it at your headphones to keep chat off the VOD.</p>
             <details class="why"><summary>Why?</summary><p>Speech plays from the deck window, which stays loaded in the background while TTS is on.</p></details>
           </div>
           <div class="setting">
-            <div class="lbl"><span>Voice &amp; output</span></div>
-            <p class="hint">A specific device speaks through Windows (SAPI) voices; "(system default)" uses the browser's.</p>
+            <label class="lbl" for="ttsEngine"><span>Voice engine</span></label>
+            <select id="ttsEngine" data-path="app.ttsEngine">
+              <option value="auto">Auto — ElevenLabs if a key is saved, otherwise local</option>
+              <option value="elevenlabs">ElevenLabs — most human-sounding (cloud, paid)</option>
+              <option value="kokoro">Local neural voices — free, offline</option>
+              <option value="windows">Windows voices — the old robotic ones</option>
+            </select>
+            <p class="hint" id="engineNote"></p>
+          </div>
+          <div class="setting" id="elFields">
+            <div class="lbl"><span>ElevenLabs</span></div>
+            <p class="hint">Key from <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noreferrer">elevenlabs.io → API keys</a>. Only the message text is sent; ElevenLabs bills per character.</p>
             <div class="row">
-              <div><label for="ttsVoice">Voice</label><select data-path="app.ttsVoice" id="ttsVoice"><option value="">(default voice)</option></select></div>
+              <div><label for="elKey">API key</label><input type="password" id="elKey" data-path="elevenlabs.apiKey" autocomplete="off"></div>
+              <div><label for="elModel">Model</label><select id="elModel" data-path="elevenlabs.model"></select></div>
+            </div>
+            <div class="test"><button id="elCheck">Load my voices</button><span class="result" id="elResult"></span></div>
+            <details class="why"><summary>What will it cost?</summary><p>A chat line is ~80 characters. On Flash v2.5 that is ~40 credits, so the free tier's 10,000 monthly credits cover roughly 250 spoken lines; Multilingual v2 and v3 use twice as many. If ElevenLabs is unreachable or out of credits, that line falls back to a Windows voice instead of going silent.</p></details>
+          </div>
+          <div class="setting" id="winVoiceRow">
+            <label class="lbl" for="ttsVoice"><span>Windows voice</span></label>
+            <select data-path="app.ttsVoice" id="ttsVoice"><option value="">(default voice)</option></select>
+          </div>
+          <div class="setting">
+            <div class="lbl"><span>Output</span></div>
+            <details class="why"><summary>Still hearing the cast on stream?</summary><p>If a mixer like Voicemeeter owns your speakers in KS/ASIO mode, picking that hardware device here silently plays on the Windows default instead — usually your stream mix. Pick a mixer input (e.g. <em>Voicemeeter AUX Input</em>) and, in the mixer, route that strip to your speakers (A) only, with every B (stream) bus off.</p></details>
+            <div class="row">
               <div><label for="ttsOut">Output device</label><select data-path="app.ttsOutputDevice" id="ttsOut"><option value="">(system default)</option></select></div>
               <div><label for="ttsRate">Speed (0.5–2)</label><input type="number" id="ttsRate" data-path="app.ttsRate" min="0.5" max="2" step="0.1"></div>
             </div>
-            <div class="test"><button id="ttsTest">🔊 Test voice</button><span class="result" id="ttsResult"></span></div>
+            <div class="test"><button id="ttsTest">🔊 Test the cast's voices</button><span class="result" id="ttsResult"></span></div>
           </div>
         </div>
 
@@ -784,7 +812,7 @@
   // ---- cast editor ----
   function setCardColor(card, color) {
     card.dataset.color = color;
-    card.querySelector('.av').style.background = (palette[color] || {}).hex || '#5ad1ff';
+    card.style.setProperty('--gc', (palette[color] || {}).hex || '#5ad1ff');
     card.querySelectorAll('.swatch').forEach((s) => s.classList.toggle('on', s.dataset.color === color));
   }
   function ghostCard(g, i, total) {
@@ -795,25 +823,30 @@
     const hex = (palette[g.color] || {}).hex || '#5ad1ff';
     const card = document.createElement('div');
     card.className = 'ghost-card';
+    card.style.setProperty('--gc', hex);
     card.dataset.color = g.color;
     if (g.archetype) card.dataset.arche = g.archetype;
     card.innerHTML = `
       <div class="gc-top">
-        <div class="av" style="background:${hex}"></div>
+        <span class="ghost-char">${HG.ghostSvg(g.archetype)}</span>
         <div class="gc-name"><input type="text" class="c-name" maxlength="24" placeholder="Ghost name"></div>
         ${total > 1 ? '<button class="rm ghostbtn">Remove</button>' : ''}
       </div>
       <div class="swatches">${swatches}</div>
       <label>Personality</label>
       <textarea class="c-pers" placeholder="how they act in chat"></textarea>
-      <div class="arche">${arches}</div>`;
+      <div class="arche">${arches}</div>
+      <label>🔊 Voice</label>
+      <div class="voice-row"><select class="c-voice" aria-label="Voice"></select><button class="ghostbtn c-play" type="button">▶ Hear</button><span class="result c-vres"></span></div>`;
     // name/personality set as properties, never parsed as HTML
     const nameInput = card.querySelector('.c-name');
-    const av = card.querySelector('.av');
     nameInput.value = g.name || '';
-    av.textContent = (g.name || '?').charAt(0).toUpperCase();
     card.querySelector('.c-pers').value = g.personality || '';
-    nameInput.addEventListener('input', () => { av.textContent = (nameInput.value || '?').charAt(0).toUpperCase(); });
+    // per-engine voice picks; switching engines keeps the others' choices
+    card._voice = { ...(g.voice || {}) };
+    const vsel = card.querySelector('.c-voice');
+    vsel.onchange = () => { card._voice[vsel.dataset.engine] = vsel.value; };
+    card.querySelector('.c-play').onclick = () => previewGhost(card, card.querySelector('.c-vres'));
     // color swatches — stage colors are identities, so no two ghosts share
     // one: picking a color another ghost wears swaps it for this one's
     card.querySelectorAll('.swatch').forEach((sw) => sw.onclick = () => {
@@ -829,6 +862,7 @@
       card.dataset.arche = a.id;
       card.querySelectorAll('[data-arche]').forEach((x) => x.classList.toggle('on', x === ch));
       card.querySelector('.c-pers').value = a.personality;
+      card.querySelector('.ghost-char').innerHTML = HG.ghostSvg(a.id);
       const sw = card.querySelector(`.swatch[data-color="${a.color}"]`);
       if (sw) sw.click();
     });
@@ -846,21 +880,39 @@
     castData.forEach((g, i) => box.appendChild(ghostCard(g, i, castData.length)));
     refreshCastControls();
   }
-  $('addGhost').onclick = () => {
-    const used = [...document.querySelectorAll('.ghost-card')].map((c) => c.dataset.color);
-    const free = Object.keys(palette).find((k) => !used.includes(k)) || Object.keys(palette)[0];
-    const box = $('cast');
-    const total = box.children.length + 1;
-    box.appendChild(ghostCard({ name: '', personality: '', color: free }, total - 1, total));
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  // A new ghost arrives fully formed — random unused name, personality,
+  // stage color and voice — so adding one is one click; every field stays editable.
+  $('addGhost').onclick = async () => {
+    const cards = [...document.querySelectorAll('.ghost-card')];
+    const usedNames = new Set(cards.map((c) => c.querySelector('.c-name').value.trim().toLowerCase()));
+    const usedColors = cards.map((c) => c.dataset.color);
+    const usedArche = new Set(cards.map((c) => c.dataset.arche));
+    const name = pick(ghostNames.filter((n) => !usedNames.has(n.toLowerCase()))) || `Ghost ${cards.length + 1}`;
+    const a = pick(archetypes.filter((x) => !usedArche.has(x.id))) || pick(archetypes) || { personality: '', color: '' };
+    const color = a.color && !usedColors.includes(a.color) ? a.color
+      : Object.keys(palette).find((k) => !usedColors.includes(k)) || Object.keys(palette)[0];
+    const eng = uiEngine(), voice = {};
+    if (eng !== 'windows') {
+      try {
+        const list = await loadVoices(eng);
+        const taken = new Set(cards.map((c, i) => c._voice[eng] || autoVoice(eng, i, list)));
+        const v = pick(list.filter((x) => !taken.has(x.id)));
+        if (v) voice[eng] = v.id;
+      } catch {}
+    }
+    const card = ghostCard({ name, personality: a.personality, color, archetype: a.id, voice }, cards.length, cards.length + 1);
+    $('cast').appendChild(card);
     // re-evaluate remove buttons on all
     [...document.querySelectorAll('.ghost-card')].forEach((c) => {
-      if (!c.querySelector('.rm') && total > 1) {
+      if (!c.querySelector('.rm')) {
         const btn = document.createElement('button'); btn.className = 'rm ghostbtn'; btn.textContent = 'Remove';
         btn.onclick = () => { c.remove(); refreshCastControls(); };
         c.querySelector('.gc-top').appendChild(btn);
       }
     });
     refreshCastControls();
+    refreshVoiceUi();
   };
   function collectCast() {
     return [...document.querySelectorAll('.ghost-card')].map((c, i) => ({
@@ -869,6 +921,7 @@
       personality: c.querySelector('.c-pers').value.trim() || 'friendly and curious',
       color: c.dataset.color,
       ...(c.dataset.arche ? { archetype: c.dataset.arche } : {}),
+      ...(Object.values(c._voice).some(Boolean) ? { voice: Object.fromEntries(Object.entries(c._voice).filter(([, v]) => v)) } : {}),
       enabled: true,
     }));
   }
@@ -878,6 +931,9 @@
     cfg = data.config; apiKeySaved = data.apiKeySaved; canRestart = data.canRestart;
     palette = data.palette || {}; archetypes = data.archetypes || []; castData = data.cast || [];
     ACCENTS = data.accents || {};
+    elevenKeySaved = Boolean(data.elevenlabsKeySaved);
+    voiceLists.kokoro = data.kokoroVoices || []; kokoroDefaults = data.kokoroDefaults || []; ghostNames = data.ghostNames || [];
+    $('elModel').replaceChildren(...(data.elevenModels || []).map((m) => new Option(m.label, m.id)));
     modelIds = data.models.map((m) => m.id);
     // The catalog, plus an escape hatch: any model id the key can reach, so a
     // release newer than this build (or an older one worth pinning) isn't
@@ -899,6 +955,7 @@
     const saved = 'saved ✓ — leave blank to keep';
     if (data.openaiKeySaved) fields.find((f) => f.dataset.path === 'brain.openaiApiKey').placeholder = saved;
     if (data.twitchSecretSaved) fields.find((f) => f.dataset.path === 'twitch.clientSecret').placeholder = saved;
+    if (elevenKeySaved) $('elKey').placeholder = saved;
     $('talkingPoints').value = (cfg.talkingPoints || []).join('\n');
     const speech = cfg.speech || {};
     $('corrections').value = (speech.corrections || []).map((c) => `${c.from} = ${c.to}`).join('\n');
@@ -1218,28 +1275,68 @@
   }
   $('providerSel').onchange = toggleProvider;
 
-  // ---- TTS voices + output device ----
-  // Voice list follows the playback engine: with a specific output device the
-  // server speaks via Windows SAPI (audio elements can setSinkId; the
-  // browser's speechSynthesis can't) — on "(system default)" the browser
-  // voices apply, exactly as before.
-  let ttsInfo = { engine: 'browser', voices: [] };
-  function fillSelect(sel, names, current, emptyLabel) {
-    sel.innerHTML = '';
-    const mk = (value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; sel.appendChild(o); };
-    mk('', emptyLabel);
-    names.forEach((n) => mk(n, n));
-    if (current && !names.includes(current)) mk(current, current + ' (saved)');
-    sel.value = current || '';
+  // ---- voices ----
+  // One list per engine: Kokoro's ships with the app; ElevenLabs' is the
+  // account's library (fetched with the saved key, or one typed here and not
+  // saved yet); Windows' is the installed SAPI voices.
+  let elevenKeySaved = false, kokoroDefaults = [], ghostNames = [];
+  const voiceLists = { kokoro: [], elevenlabs: null, windows: null };
+  const SAMPLE_LINES = [
+    "No way, did you just pull that off? Okay, I'm actually impressed.",
+    'Wait wait wait, go back. What was that in the corner?',
+    "Honestly, this is my favorite part of the whole run.",
+    "You are not making that jump. ...Oh. Oh, you made it.",
+  ];
+  const ENGINE_NOTES = {
+    elevenlabs: 'Speaking with ElevenLabs.',
+    kokoro: 'Speaking with local neural voices: a one-time ~90 MB download, then fully offline. Uses some CPU while a line is generated.',
+    windows: 'Speaking with the built-in Windows voices.',
+  };
+  function uiEngine() {
+    const e = $('ttsEngine').value || 'auto';
+    if (e !== 'auto') return e;
+    return ($('elKey').value.trim() || elevenKeySaved) ? 'elevenlabs' : 'kokoro';
   }
-  function refreshVoiceList() {
-    const useSapi = ttsInfo.engine === 'sapi' && $('ttsOut').value;
-    const names = useSapi
-      ? ttsInfo.voices
-      : ('speechSynthesis' in window ? speechSynthesis.getVoices().map((v) => v.name) : []);
-    const current = $('ttsVoice').value || (cfg && cfg.app.ttsVoice) || '';
-    if (!names.length && !current) return; // voices not loaded yet
-    fillSelect($('ttsVoice'), names, current, '(default voice)');
+  async function loadVoices(engine) {
+    if (engine === 'kokoro' || voiceLists[engine]) return voiceLists[engine];
+    const r = await fetch('/api/tts/voices', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ engine, apiKey: engine === 'elevenlabs' ? $('elKey').value.trim() : '' }) })
+      .then((x) => x.json()).catch((e) => ({ ok: false, error: e.message }));
+    if (!r.ok) throw new Error(r.error || 'could not load voices');
+    return (voiceLists[engine] = r.voices);
+  }
+  // What "Auto" resolves to for roster slot i — mirrors voiceForGhost() on the server.
+  function autoVoice(eng, i, list) {
+    if (eng === 'kokoro') return kokoroDefaults[i % kokoroDefaults.length] || '';
+    if (eng === 'elevenlabs') return (list[i % (list.length || 1)] || {}).id || '';
+    return '';
+  }
+  const voiceLabel = (v) => [v.name, [v.gender, v.accent].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  function fillCardVoice(card, eng, list) {
+    const sel = card.querySelector('.c-voice');
+    const i = [...document.querySelectorAll('.ghost-card')].indexOf(card);
+    const auto = list.find((v) => v.id === autoVoice(eng, i, list));
+    const cur = card._voice[eng] || '';
+    sel.replaceChildren(new Option(auto ? `Auto (${auto.name})` : 'Auto', ''), ...list.map((v) => new Option(voiceLabel(v), v.id)));
+    if (cur && !list.some((v) => v.id === cur)) sel.appendChild(new Option(cur + ' (saved)', cur));
+    sel.value = cur;
+    sel.dataset.engine = eng;
+  }
+  async function refreshVoiceUi() {
+    const eng = uiEngine(), choice = $('ttsEngine').value;
+    $('elFields').style.display = choice === 'kokoro' || choice === 'windows' ? 'none' : '';
+    $('winVoiceRow').style.display = eng === 'windows' ? '' : 'none';
+    const keyless = eng === 'elevenlabs' && !$('elKey').value.trim() && !elevenKeySaved;
+    $('engineNote').textContent = keyless ? 'Add your ElevenLabs API key below — until then lines use a Windows voice.' : ENGINE_NOTES[eng];
+    let list = [];
+    try { list = await loadVoices(eng); } catch (err) { $('engineNote').textContent = '⚠ ' + err.message; }
+    if (eng === 'windows') fillSelect($('ttsVoice'), list.map((v) => v.id), $('ttsVoice').value || (cfg && cfg.app.ttsVoice) || '', '(default voice)');
+    document.querySelectorAll('.ghost-card').forEach((c) => fillCardVoice(c, eng, list));
+  }
+  function fillSelect(sel, names, current, emptyLabel) {
+    sel.replaceChildren(new Option(emptyLabel, ''), ...names.map((n) => new Option(n, n)));
+    if (current && !names.includes(current)) sel.appendChild(new Option(current + ' (saved)', current));
+    sel.value = current || '';
   }
   async function fillDevices() {
     const saved = (cfg && cfg.app.ttsOutputDevice) || '';
@@ -1250,43 +1347,75 @@
         .map((d) => d.label);
     } catch {}
     fillSelect($('ttsOut'), [...new Set(outs)], saved, '(system default)');
-    refreshVoiceList();
   }
   async function initTts() {
-    ttsInfo = await fetch('/api/tts/voices').then((r) => r.json()).catch(() => ({ engine: 'browser', voices: [] }));
     await fillDevices();
+    await refreshVoiceUi();
   }
-  $('ttsOut').onchange = refreshVoiceList;
-  if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = refreshVoiceList;
-  $('ttsTest').onclick = async () => {
-    const el = $('ttsResult'); el.className = 'result'; el.textContent = 'speaking…';
-    const sample = 'Hey chat! Mic check from the cast.';
-    const device = $('ttsOut').value;
-    const useSapi = ttsInfo.engine === 'sapi' && device;
+  $('ttsEngine').onchange = refreshVoiceUi;
+  $('elKey').addEventListener('change', () => { voiceLists.elevenlabs = null; refreshVoiceUi(); });
+  $('elCheck').onclick = async () => {
+    const el = $('elResult'); el.className = 'result'; el.textContent = 'loading…';
+    voiceLists.elevenlabs = null;
     try {
-      if (useSapi) {
-        const res = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: sample, voice: $('ttsVoice').value, rate: Number(val('app.ttsRate')) || 1 }) });
-        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'synthesis failed');
-        const url = URL.createObjectURL(await res.blob());
-        const audio = new Audio(url);
-        const devs = await navigator.mediaDevices.enumerateDevices();
-        const sink = devs.find((d) => d.kind === 'audiooutput' && d.label === device);
-        if (sink && audio.setSinkId) await audio.setSinkId(sink.deviceId).catch(() => {});
-        audio.onended = () => URL.revokeObjectURL(url);
-        await audio.play();
-        el.className = 'result ok'; el.textContent = `✓ playing on “${device}”`;
-      } else {
-        const u = new SpeechSynthesisUtterance(sample);
-        const v = speechSynthesis.getVoices().find((x) => x.name === $('ttsVoice').value);
-        if (v) u.voice = v;
-        u.rate = Number(val('app.ttsRate')) || 1;
-        speechSynthesis.speak(u);
-        el.className = 'result ok'; el.textContent = '✓ playing on the default device';
+      const list = await loadVoices('elevenlabs');
+      el.className = 'result ok'; el.textContent = `✓ ${list.length} voices on this account`;
+      refreshVoiceUi();
+    } catch (err) { el.className = 'result err'; el.textContent = '✗ ' + err.message; }
+  };
+
+  // Plays exactly what the cast would: same engine, voice, speed and device.
+  async function playBlob(blob, device) {
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    try {
+      if (device) {
+        const sink = (await navigator.mediaDevices.enumerateDevices()).find((d) => d.kind === 'audiooutput' && d.label === device);
+        if (!sink) throw new Error(`output device “${device}” not found`);
+        await audio.setSinkId(sink.deviceId);
       }
+      await new Promise((done, fail) => {
+        audio.onended = done;
+        audio.onerror = () => fail(new Error('playback failed'));
+        audio.play().catch(fail);
+      });
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function previewGhost(card, out) {
+    const index = [...document.querySelectorAll('.ghost-card')].indexOf(card);
+    const eng = uiEngine();
+    const name = card.querySelector('.c-name').value.trim() || 'This ghost';
+    // classList only: the card's result span carries its own class too
+    const show = (cls, text) => { out.classList.remove('ok', 'err'); if (cls) out.classList.add(cls); out.textContent = text; };
+    show('', `${name}: generating…`);
+    const poll = eng === 'kokoro' && setInterval(async () => {
+      const st = await fetch('/api/tts/status').then((r) => r.json()).catch(() => null);
+      if (st && st.kokoro.state === 'loading') out.textContent = `downloading the local voice model… ${st.kokoro.progress}%`;
+    }, 600);
+    try {
+      const res = await fetch('/api/tts/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: SAMPLE_LINES[index % SAMPLE_LINES.length], engine: eng, index,
+          voice: card.querySelector('.c-voice').value, rate: Number(val('app.ttsRate')) || 1,
+          apiKey: eng === 'elevenlabs' ? $('elKey').value.trim() : '' }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'synthesis failed');
+      const used = res.headers.get('X-Voice-Engine');
+      if (poll) clearInterval(poll);
+      out.textContent = `${name} speaking…`;
+      await playBlob(await res.blob(), $('ttsOut').value);
+      if (used && used !== eng) { show('err', `⚠ ${eng} failed, so a Windows voice played instead (the log says why)`); return false; }
+      show('ok', `✓ ${name}`);
+      return true;
     } catch (err) {
-      el.className = 'result err'; el.textContent = '✗ ' + (err.message || 'failed');
+      show('err', '✗ ' + (err.message || 'failed'));
+      return false;
+    } finally { if (poll) clearInterval(poll); }
+  }
+  $('ttsTest').onclick = async () => {
+    $('ttsTest').disabled = true;
+    for (const card of document.querySelectorAll('.ghost-card')) {
+      if (!(await previewGhost(card, $('ttsResult')))) break;
     }
+    $('ttsTest').disabled = false;
   };
 
   // ---- action buttons ----

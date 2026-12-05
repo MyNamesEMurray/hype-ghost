@@ -5,9 +5,15 @@ like real viewers — screenshots of your live scene, plus a local transcription
 and chat with you through a desktop app + an on-stream overlay, so you practice talking to
 chat even when nobody is watching.
 
-**3.0 — "The Green Room"** is a ground-up reimagining of the interface. The old chat window
-becomes a **Command Deck**: a stage of your cast, a live feed, an **energy dial**, and a
-highlight reel — the console you direct your simulated room from.
+**4.0 — "Séance"** gives the room faces and voices. Your cast are little sheet ghosts sitting
+in a row under the chat; whoever is talking floats up, and their mouth moves while they speak
+in their own voice — realistic neural voices run locally for free, or ElevenLabs if you have a
+key. Setup starts by building your cast (random names, vibes and voices, all editable) and
+can drop the chat overlay into OBS for you.
+
+**3.0 — "The Green Room"** turned the old chat window into a **Command Deck**: a stage of your
+cast, a live feed, an **energy dial**, and a highlight reel — the console you direct your
+simulated room from.
 
 3.0 highlights:
 - **The Cast** — up to **four** ghosts (was two), each with its own name, personality
@@ -18,12 +24,11 @@ highlight reel — the console you direct your simulated room from.
 - **Moments** — the cast auto-flags genuinely clip-worthy plays into a highlight reel on the
   deck, a ✨ pop on the overlay, and **VOD chapter markers** in your recap export.
 - **Command palette** — ⌘/Ctrl-K for pause, energy, mode, overlay URL, recap, and more.
-- **A new look** — glass panels, a signature aurora, accent themes, per-ghost colors, and
-  purposeful motion, in a studio-at-night dark theme.
+- **Accent themes and per-ghost colors**, with motion only where it means something.
 
 Carried over from 2.x: **local/free brains** (Ollama, LM Studio, or any OpenAI-compatible
 endpoint — no API key required), cross-stream memory ("did you ever beat that boss from
-Tuesday?"), read-only Twitch chat awareness, spoken messages (local TTS), overlay
+Tuesday?"), read-only Twitch chat awareness, spoken messages (a distinct, realistic voice per ghost — local or ElevenLabs), overlay
 customization, and a Spanish interface. Resource posture: software rendering, below-normal
 process priority, and the UI unloads entirely when closed to tray — OBS and your game come
 first.
@@ -44,10 +49,11 @@ shortcuts included, and auto-updates keep working either way. You'll need your o
 [Anthropic API key](https://console.anthropic.com) (~$0.20/hour of streaming) and OBS 28+.
 
 (Building from source instead? Run the installer out of `dist/` after `npm run dist`.) On first launch, a **setup wizard**
-walks you through everything: what you want out of Hype Ghost, the ghost's name and
-personality, your Anthropic API key (with a live "test key" button), the OBS connection
-(with a live connection test), message cadence, and optional extras (voice awareness,
-Twitch viewer detection). Re-run it anytime from the tray → **Run Setup Wizard**.
+walks you through five steps: **meet your cast** (up to four ghosts with random names, vibes
+and voices — rename, re-roll 🎲, or hear each one), **the brain** (with a live "test brain"
+button), **your stream** (OBS connection test, one-click **Add chat overlay to OBS**, optional
+Twitch channel), **voices** (speak aloud, which engine, which output device, optional mic
+transcription), and **the vibe** (how chatty the room is). Re-run it anytime from the tray → **Run Setup Wizard**.
 
 Just want a look around first? The brain step has a **"Skip this step"** link — the app
 then opens in **preview mode**: the full deck, settings, and overlay to explore, zero cost,
@@ -167,7 +173,11 @@ Quit Hype Ghost.
 | `app.setupComplete` | Set by the setup wizard when you finish it (even via the brain step's "skip"). Once true, `/` opens the dashboard — without a brain that's **preview mode**: everything explorable, cast quiet, $0. |
 | `app.costMeter` | Show the live session cost readout in the deck's top bar (default true). |
 | `app.fontScale` | UI text size for the deck/settings/wizard: `1` default, `1.1` large, `1.25` extra large (Settings → App, applies live). Never shrinks below default, and the on-stream overlay is unaffected. |
-| `app.ttsOutputDevice` | Which speaker/headphone spoken cast messages play on (Settings → App → 🔊, with a test button). Picking a specific device keeps chat out of your stream mix and off the VOD; that path speaks with Windows (SAPI) voices. Blank = system default device with browser voices. |
+| `app.ttsEngine` | Which voices speak the cast aloud (Settings → App → 🔊): `auto` (default — ElevenLabs when `elevenlabs.apiKey` is set, otherwise local), `elevenlabs` (cloud, the most human-sounding, billed per character by ElevenLabs), `kokoro` (Kokoro-82M neural voices on your own CPU — free and offline after a one-time ~90 MB model download into the data folder's `models/`), or `windows` (the legacy SAPI voices). If the chosen engine fails mid-stream, that line falls back to a Windows voice instead of going silent. Applies live. |
+| `cast[].voice` | Per-ghost voice for each engine, e.g. `{ "kokoro": "bf_emma", "elevenlabs": "<voice id>" }` (Settings → Cast → 🔊 Voice, with ▶ Hear). Blank = a distinct default per roster slot, so a fresh cast never shares one voice. |
+| `elevenlabs.apiKey` / `elevenlabs.model` | ElevenLabs key (elevenlabs.io → API keys; stored locally, never sent to the UI) and model: `eleven_flash_v2_5` (default — fastest, half the credits), `eleven_multilingual_v2` (most natural), `eleven_v3` (most expressive, alpha). A chat line costs ~40 credits on Flash. |
+| `app.ttsOutputDevice` | Which speaker/headphone spoken cast messages play on (Settings → App → 🔊, with a test button). Picking a specific device keeps chat out of your stream mix and off the VOD; if that device can't be reached the line is skipped rather than played on the default device. **Voicemeeter users:** a hardware device Voicemeeter holds in KS/ASIO mode can't be opened by other apps, and Windows silently plays on the default device (usually your stream mix) instead — pick a Voicemeeter input such as *Voicemeeter AUX Input* and route that strip to A (speakers) only. Blank = system default device. |
+| `app.ttsVoice` | The Windows voice, used only when `app.ttsEngine` is `windows`. |
 | `bot.language` | Language the whole cast chats in (default English). |
 | `stream.context` | Standing context about your stream (game, format, vibe) the cast always knows. It also sees your current OBS scene name automatically. |
 | `stream.autoInfo` | Pull your **live game/category and stream title from Twitch** and feed them to the cast every message (default true). Needs only your Twitch channel name (`twitch.channel`) — keyless via DecAPI, or your own app credentials if set. Works even while offline, since Twitch keeps your set title/category. |
